@@ -6,6 +6,15 @@
     <title>Joki Kilat Minpres - Tugas Beres, Hati Tenang!</title>
     <meta name="description" content="Joki tugas SMA dan Mahasiswa termurah. Makalah, skripsi, PPT, edit video, dll. Start from 5k!">
     
+    <!-- Optimasi koneksi awal untuk halaman tracker invoice -->
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+    <link rel="dns-prefetch" href="//www.googleapis.com">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js" crossorigin>
+
     <!-- Google Fonts: Space Grotesk -->
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
@@ -2162,17 +2171,30 @@
         window.addEventListener('DOMContentLoaded', () => {
             const urlParams = new URLSearchParams(window.location.search);
             const invQuery = urlParams.get('inv');
-            if (invQuery) {
-                document.getElementById('invoiceInput').value = invQuery.trim().toUpperCase();
-                setTimeout(() => {
-                    document.getElementById('trackForm').dispatchEvent(new Event('submit'));
-                }, 300);
+            if (!invQuery) return;
+
+            const invoiceInput = document.getElementById('invoiceInput');
+            const trackForm = document.getElementById('trackForm');
+            const trackerSection = document.getElementById('progres');
+
+            // Isi invoice dan tampilkan area tracker seketika, tanpa jeda timer 300 ms.
+            invoiceInput.value = invQuery.trim().toUpperCase();
+            trackerSection.scrollIntoView({ behavior: 'auto', block: 'start' });
+
+            // Jalankan pencarian sesegera mungkin setelah form siap.
+            if (typeof trackForm.requestSubmit === 'function') {
+                trackForm.requestSubmit();
+            } else {
+                trackForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
             }
         });
 
         let countdownInterval;
+        let trackerRequestInProgress = false;
         document.getElementById('trackForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (trackerRequestInProgress) return;
+
             const inputVal = document.getElementById('invoiceInput').value.trim().toUpperCase();
             if (inputVal === 'ADMIN123') {
                 window.location.hash = 'admin';
@@ -2184,9 +2206,13 @@
             const result = document.getElementById('trackerResult');
             const errorMsg = document.getElementById('trackerError');
             
-            result.classList.add('hidden'); errorMsg.classList.add('hidden'); loading.classList.remove('hidden');
+            result.classList.add('hidden');
+            errorMsg.classList.add('hidden');
+            loading.classList.remove('hidden');
+            trackerRequestInProgress = true;
 
             try {
+                // Lookup langsung ke satu dokumen invoice (bukan membaca seluruh koleksi orders).
                 const docSnap = await getDoc(doc(db, "orders", inputVal));
                 loading.classList.add('hidden');
                 if (docSnap.exists()) {
@@ -2323,8 +2349,16 @@
 
                     result.classList.remove('hidden');
                     result.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                } else { errorMsg.classList.remove('hidden'); }
-            } catch (error) { loading.classList.add('hidden'); errorMsg.classList.remove('hidden'); }
+                } else {
+                    errorMsg.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Tracker invoice gagal dimuat:', error);
+                loading.classList.add('hidden');
+                errorMsg.classList.remove('hidden');
+            } finally {
+                trackerRequestInProgress = false;
+            }
         });
 
         function renderTimeline(inv, order) {
