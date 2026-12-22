@@ -76,6 +76,38 @@
         ::-webkit-scrollbar-thumb { background: #FF74B1; border: 2px solid black; }
         
         .admin-table-wrapper { -webkit-overflow-scrolling: touch; }
+        .drive-dropzone-active {
+            background-color: #fef9c3 !important;
+            border-color: #000000 !important;
+            transform: scale(1.01);
+        }
+        .highlight-upload-box {
+            box-shadow: 0 0 0 4px #FFD800;
+            border-color: #000000 !important;
+        }
+        @keyframes progressStripe {
+            0% { background-position: 0 0; }
+            100% { background-position: 28px 0; }
+        }
+        .progress-bar-animated {
+            background-image: linear-gradient(
+                -45deg,
+                rgba(255, 255, 255, 0.35) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.35) 50%,
+                rgba(255, 255, 255, 0.35) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 28px 28px;
+            animation: progressStripe 0.8s linear infinite;
+        }
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-enter { animation: toastSlideIn 0.25s ease-out forwards; }
     </style>
 
     <!-- MINPRES PWA -->
@@ -336,18 +368,22 @@
                         <p class="font-bold text-sm text-gray-800">Silakan lakukan pelunasan sisa tagihan via QRIS di atas untuk membuka tombol download file tugasmu.</p>
                     </div>
 
-                    <!-- TOMBOL DOWNLOAD: MUNCUL HANYA JIKA LUNAS (SISA <= 0 ATAU STEP 4) DAN ADA LINK FILE -->
+                    <!-- DAFTAR DOWNLOAD MULTI-FILE: MUNCUL HANYA JIKA TUGAS SELESAI & LUNAS -->
                     <div id="fileDownloadContainer" class="hidden mb-8">
-                        <h4 class="font-black uppercase text-center mb-3">Tugas Selesai & Lunas! 🎉</h4>
-                        <div id="downloadFormatPicker" class="mb-3">
-                            <label for="clientDownloadFormat" class="block text-sm font-black text-center mb-2">PILIH FORMAT DOWNLOAD</label>
-                            <select id="clientDownloadFormat" class="w-full bg-white text-black font-bold text-base p-3 border-2 border-black rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-green">
-                            </select>
-                            <p id="downloadFormatHint" class="text-xs text-gray-500 text-center font-semibold mt-2">Pilih format file sesuai kebutuhanmu</p>
+                        <div class="bg-green-50 border-4 border-black rounded-2xl p-4 md:p-5 shadow-brutal-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-dashed border-black/30">
+                                <div>
+                                    <h4 class="font-black uppercase text-lg md:text-xl leading-tight">Tugas Selesai &amp; Lunas! 🎉</h4>
+                                    <p class="text-xs font-bold text-gray-600 mt-0.5">Klik tombol download pada masing-masing file di bawah.</p>
+                                </div>
+                                <span id="clientFilesCountBadge" class="bg-brand-green text-black font-black text-xs px-3 py-1 border-2 border-black rounded-full whitespace-nowrap">
+                                    0 File
+                                </span>
+                            </div>
+                            <div id="clientFilesList" class="space-y-3">
+                                <!-- Daftar 1–5 file diisi otomatis oleh JS -->
+                            </div>
                         </div>
-                        <a href="#" id="btnDownloadClient" target="_blank" rel="noopener" class="block w-full bg-brand-green text-black text-center font-black text-xl py-4 border-4 border-black rounded-xl shadow-brutal hover:-translate-y-1 hover:shadow-brutal-hover active:scale-95 transition-all">
-                            <i class="fa-solid fa-cloud-arrow-down mr-2 animate-bounce"></i> DOWNLOAD FILE TUGAS
-                        </a>
                     </div>
 
                     <!-- PESAN FALLBACK -->
@@ -1224,6 +1260,9 @@
 
         <!-- HALAMAN DASHBOARD ADMIN -->
         <div id="admin-dashboard" class="hidden flex-1 flex flex-col">
+            <!-- Toast Notifikasi Admin -->
+            <div id="adminToastContainer" class="fixed top-20 right-4 z-[200] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm pointer-events-none" aria-live="polite"></div>
+
             <nav class="bg-black text-white py-4 px-6 flex justify-between items-center sticky top-0 z-50 shadow-md">
                 <div class="font-black text-xl tracking-widest">MINPRES<span class="text-brand-yellow">/ADMIN</span></div>
                 <button id="btnLogout" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded active:scale-95 transition-all duration-300 text-sm flex items-center gap-2">
@@ -1273,7 +1312,12 @@
                     
                     <!-- Form Update/Tambah -->
                     <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200 xl:col-span-1 xl:sticky xl:top-24 mb-2 xl:mb-0">
-                        <h3 class="font-black text-lg mb-6 flex items-center gap-2 pb-3 border-b border-gray-100"><i class="fa-solid fa-pen-to-square text-brand-blue"></i> Buat / Update Data</h3>
+                        <div class="flex items-center justify-between gap-2 mb-6 pb-3 border-b border-gray-100">
+                            <h3 class="font-black text-lg flex items-center gap-2"><i class="fa-solid fa-pen-to-square text-brand-blue"></i> Buat / Update Data</h3>
+                            <button type="button" id="btnResetAdminForm" class="text-[11px] font-black text-gray-600 bg-gray-100 hover:bg-gray-200 border border-gray-300 px-2.5 py-1 rounded-lg active:scale-95 transition-all" title="Kosongkan form untuk buat invoice baru">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Baru
+                            </button>
+                        </div>
                         <form id="adminForm" class="space-y-4">
                             <div>
                                 <label class="font-bold text-sm text-gray-700 block mb-1">Nomor Invoice:</label>
@@ -1345,16 +1389,109 @@
                                 </div>
                             </div>
 
-                            <!-- KOLOM UPLOAD KE DRIVE -->
-                            <div class="border-2 border-dashed border-gray-300 p-3 rounded-xl bg-gray-50 mb-4">
-                                <label class="font-bold text-sm text-gray-700 block mb-2"><i class="fa-brands fa-google-drive text-green-600"></i> Upload Tugas ke Drive:</label>
-                                <div class="flex gap-2 items-center mb-2">
-                                    <input type="file" id="adminUploadFile" class="block w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-brand-blue file:text-white hover:file:bg-blue-600 transition-all border-2 border-gray-300 rounded-lg cursor-pointer bg-white">
-                                    <button type="button" id="btnUploadDrive" class="bg-black text-white font-black px-4 py-2 rounded-lg border-2 border-black hover:bg-brand-pink hover:text-black active:scale-95 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] whitespace-nowrap"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</button>
+                            <!-- KOMPONEN MULTIPLE FILE UPLOAD & MANAJEMEN FILE DRIVE (MAKS 5 FILE) -->
+                            <div id="driveUploadBox" class="border-2 border-black p-3.5 rounded-xl bg-gray-50 transition-all duration-300 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="font-black text-sm text-gray-800 flex items-center gap-1.5">
+                                        <i class="fa-brands fa-google-drive text-green-600 text-base"></i>
+                                        File Tugas Drive
+                                    </label>
+                                    <span id="uploadQuotaBadge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full border-2 border-black bg-gray-200 text-black whitespace-nowrap">
+                                        0/5 file terunggah
+                                    </span>
                                 </div>
-                                
-                                <label class="font-bold text-xs text-gray-500 block mb-1">Link Drive (Otomatis terisi setelah upload):</label>
-                                <input type="text" id="adminFileUrl" placeholder="Link akan otomatis muncul di sini atau bisa diisi manual..." class="w-full px-4 py-2 border-2 border-gray-300 font-bold rounded-lg focus:outline-none focus:border-black bg-white transition-colors duration-300 text-xs">
+
+                                <!-- Info Folder Invoice & Akses Cepat Google Drive -->
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold bg-white border border-gray-300 rounded-lg px-2.5 py-1.5">
+                                    <span class="text-gray-600 truncate">
+                                        Folder: <strong id="uploadInvoiceLabel" class="text-black">(Isi No. Invoice dulu)</strong>
+                                    </span>
+                                    <a href="#" id="btnOpenInvoiceFolder" target="_blank" rel="noopener" class="hidden text-blue-600 hover:text-blue-800 font-black whitespace-nowrap items-center gap-1">
+                                        <i class="fa-solid fa-folder-open"></i> Buka Folder
+                                    </a>
+                                </div>
+
+                                <!-- Area Drag & Drop + Tombol Pilih File -->
+                                <div id="driveDropZone" class="relative border-2 border-dashed border-gray-400 rounded-xl p-4 text-center bg-white transition-all duration-200 cursor-pointer hover:border-black hover:bg-yellow-50/40">
+                                    <input type="file" id="adminUploadFile" multiple class="sr-only" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf,.odt,.ods,.odp,.zip,.rar,.7z,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.mkv,.mp3,.wav,.sav,.spv,.html,.css,.js,.json">
+                                    <input type="file" id="adminReplaceFileInput" class="sr-only" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf,.odt,.ods,.odp,.zip,.rar,.7z,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.mkv,.mp3,.wav,.sav,.spv,.html,.css,.js,.json">
+
+                                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-brand-blue mb-1.5"></i>
+                                    <p class="font-black text-xs text-gray-800">Tarik &amp; lepas file di sini</p>
+                                    <p class="text-[11px] font-semibold text-gray-500 mt-0.5 mb-2.5">
+                                        Maks 5 file/invoice • Maks 20 MB/file
+                                    </p>
+                                    <button type="button" id="btnChooseFiles" class="bg-brand-blue text-white font-black text-xs px-3.5 py-2 rounded-lg border-2 border-black hover:bg-blue-600 active:scale-95 transition-all shadow-brutal-sm">
+                                        <i class="fa-solid fa-plus mr-1"></i> Pilih File (Bisa Sekaligus)
+                                    </button>
+                                    <p id="dropzoneQuotaHint" class="text-[10px] font-bold text-gray-500 mt-2">
+                                        Sisa slot yang bisa ditambahkan: 5 file
+                                    </p>
+                                </div>
+
+                                <!-- Antrean File Sebelum Upload -->
+                                <div id="pendingFilesSection" class="hidden space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-black uppercase text-gray-700">
+                                            Antrean Upload (<span id="pendingCountLabel">0</span>)
+                                        </span>
+                                        <button type="button" id="btnClearPending" class="text-[10px] font-bold text-red-600 hover:underline">
+                                            Kosongkan
+                                        </button>
+                                    </div>
+                                    <div id="pendingFilesList" class="space-y-2"></div>
+
+                                    <!-- Progres Total Batch -->
+                                    <div id="batchProgressWrap" class="hidden bg-white border border-gray-300 rounded-lg p-2">
+                                        <div class="flex justify-between text-[10px] font-black mb-1">
+                                            <span id="batchProgressText">Mengunggah...</span>
+                                            <span id="batchProgressPercent">0%</span>
+                                        </div>
+                                        <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden border border-black">
+                                            <div id="batchProgressBar" class="h-full bg-brand-blue transition-all duration-300 progress-bar-animated" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+
+                                    <button type="button" id="btnUploadDrive" class="w-full bg-black text-white font-black text-xs py-2.5 px-4 rounded-lg border-2 border-black hover:bg-brand-pink hover:text-black active:scale-95 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                        <span>Upload ke Google Drive</span>
+                                    </button>
+                                </div>
+
+                                <!-- Daftar File Yang Sudah Terunggah di Invoice Ini -->
+                                <div id="uploadedFilesSection" class="space-y-2 pt-2 border-t border-dashed border-gray-300">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-black uppercase text-gray-700">
+                                            File Tersimpan (<span id="uploadedCountLabel">0</span>/5)
+                                        </span>
+                                        <span id="unsavedFilesBadge" class="hidden text-[10px] font-black bg-yellow-100 text-yellow-800 border border-yellow-400 px-1.5 py-0.5 rounded">
+                                            Klik Simpan Data
+                                        </span>
+                                    </div>
+                                    <div id="uploadedFilesEmpty" class="text-[11px] font-semibold text-gray-400 bg-white border border-gray-200 rounded-lg p-3 text-center">
+                                        Belum ada file terunggah untuk invoice ini.
+                                    </div>
+                                    <div id="uploadedFilesList" class="space-y-2"></div>
+                                </div>
+
+                                <!-- Cadangan Input Link Drive Manual (Untuk File > 20 MB / Link Lama) -->
+                                <details class="bg-white border border-gray-300 rounded-lg p-2">
+                                    <summary class="text-[11px] font-bold text-gray-600 cursor-pointer select-none">
+                                        <i class="fa-solid fa-link mr-1"></i> Tambah link Drive manual (opsional / file &gt; 20 MB)
+                                    </summary>
+                                    <div class="mt-2 space-y-2">
+                                        <input type="text" id="adminManualFileName" placeholder="Nama file (cth: Video_Tugas.mp4)" class="w-full px-3 py-1.5 border border-gray-300 font-bold rounded-lg focus:outline-none focus:border-black bg-gray-50 text-xs">
+                                        <div class="flex gap-1.5">
+                                            <input type="text" id="adminManualFileUrl" placeholder="https://drive.google.com/file/d/..." class="flex-1 min-w-0 px-3 py-1.5 border border-gray-300 font-bold rounded-lg focus:outline-none focus:border-black bg-gray-50 text-xs">
+                                            <button type="button" id="btnAddManualFile" class="bg-brand-yellow text-black font-black text-xs px-3 py-1.5 rounded-lg border-2 border-black hover:bg-black hover:text-brand-yellow active:scale-95 whitespace-nowrap">
+                                                Tambah
+                                            </button>
+                                        </div>
+                                    </div>
+                                </details>
+
+                                <!-- Input legacy tersembunyi untuk kompatibilitas mundur -->
+                                <input type="hidden" id="adminFileUrl">
                                 <input type="hidden" id="adminFileName">
                                 <input type="hidden" id="adminFileMimeType">
                             </div>
@@ -1666,7 +1803,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, updateDoc, getDoc, getDocs, collection, onSnapshot, deleteDoc, increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, updateDoc, getDoc, getDocs, collection, onSnapshot, deleteDoc, increment, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCy5s2FMCYNed3kTDk6bt49fcTq05DgCp8",
@@ -2309,29 +2446,32 @@
                     const fallbackSelesai = document.getElementById('fallbackSelesai');
                     const countdownBox = document.getElementById('countdownBox');
                     const pendingNotice = document.getElementById('pendingPaymentNotice');
+                    const clientFilesList = document.getElementById('clientFilesList');
 
                     if (fixedStatus >= 3) {
                         countdownBox.classList.add('hidden');
 
                         if (isFullyPaid) {
                             pendingNotice.classList.add('hidden');
-                            if (orderData.fileUrl && orderData.fileUrl.trim() !== "") {
-                                let finalUrl = orderData.fileUrl.trim();
-                                if(!finalUrl.startsWith('http')) { finalUrl = 'https://' + finalUrl; } 
-                                
-                                setupCustomerDownload(orderData, finalUrl);
+                            const orderFiles = getOrderFiles({ id: inputVal, ...orderData });
+                            if (orderFiles.length > 0) {
+                                setupCustomerDownloadList(orderFiles);
                                 dlContainer.classList.remove('hidden');
                                 fallbackSelesai.classList.add('hidden');
                             } else {
+                                if (clientFilesList) clientFilesList.innerHTML = '';
                                 dlContainer.classList.add('hidden');
                                 fallbackSelesai.classList.remove('hidden');
                             }
                         } else {
+                            // Jangan tampilkan/bocorkan URL file ke DOM sebelum pembayaran lunas
+                            if (clientFilesList) clientFilesList.innerHTML = '';
                             dlContainer.classList.add('hidden');
                             fallbackSelesai.classList.add('hidden');
                             pendingNotice.classList.remove('hidden');
                         }
                     } else {
+                        if (clientFilesList) clientFilesList.innerHTML = '';
                         dlContainer.classList.add('hidden');
                         fallbackSelesai.classList.add('hidden');
                         pendingNotice.classList.add('hidden');
@@ -2479,7 +2619,17 @@
             });
         }
 
-        document.getElementById('btnGenerateInv').addEventListener('click', () => { document.getElementById('adminInv').value = `MINPRES-${Math.floor(1000 + Math.random() * 9000)}`; });
+        document.getElementById('btnGenerateInv').addEventListener('click', () => {
+            const newInv = `MINPRES-${Math.floor(1000 + Math.random() * 9000)}`;
+            const invInput = document.getElementById('adminInv');
+            if (currentInvoiceFiles.length > 0 && activeEditorInvoice && activeEditorInvoice !== newInv && unsavedFilesDirty) {
+                if (!confirm(`Ada file belum tersimpan untuk ${activeEditorInvoice}. Ganti nomor invoice dan kosongkan tampilan file sementara?`)) {
+                    return;
+                }
+            }
+            invInput.value = newInv;
+            syncEditorFilesForInvoiceInput(newInv, { forceClearIfMissing: true });
+        });
 
         let allOrdersData = [];
 
@@ -2567,29 +2717,62 @@
                     }
                 }
 
-                await setDoc(doc(db, "orders", inv), {
-                    name: document.getElementById('adminName').value.trim(),
-                    wa: wa, 
-                    task: document.getElementById('adminTask').value.trim(),
-                    refCode: existingOrder?.refCode || getReferralCode(inv),
-                    usedRef: usedRef,
-                    refReward: refReward,
-                    refRewardApplied: refRewardApplied,
-                    referralCount: existingRefCount,
-                    referralEarned: existingRefEarned,
-                    referralDiscount: existingRefDisc,
-                    referralCashback: existingRefCashback,
-                    groupSize: groupSize,
-                    assignee: document.getElementById('adminAssignee').value,
-                    price: price,
-                    dp: dp,
-                    sisa: sisa,
-                    fileUrl: document.getElementById('adminFileUrl').value.trim(),
-                    fileName: document.getElementById('adminFileName').value.trim(),
-                    fileMimeType: document.getElementById('adminFileMimeType').value.trim(),
-                    deadline: document.getElementById('adminDeadline').value,
-                    status: selectedStatus,
-                    updatedAt: new Date()
+                if (pendingFiles.some(item => item.status === 'uploading' || item.status === 'reading' || item.status === 'saving')) {
+                    showAdminToast('Tunggu proses upload file selesai dulu sebelum menyimpan.', 'warning');
+                    btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Data Real-Time';
+                    return;
+                }
+
+                const orderRef = doc(db, "orders", inv);
+                await runTransaction(db, async (tx) => {
+                    const freshSnap = await tx.get(orderRef);
+                    const freshData = freshSnap.exists() ? freshSnap.data() : null;
+
+                    let filesToSave = [];
+                    let folderIdToSave = '';
+                    let folderUrlToSave = '';
+
+                    if (activeEditorInvoice === inv && (unsavedFilesDirty || !freshData)) {
+                        filesToSave = currentInvoiceFiles.slice(0, MAX_FILES_PER_INVOICE).map(f => ({ ...f, invoiceId: inv }));
+                        folderIdToSave = currentFolderId || (freshData?.folderId || '');
+                        folderUrlToSave = currentFolderUrl || (freshData?.folderUrl || '');
+                    } else if (freshData) {
+                        filesToSave = getOrderFiles({ id: inv, ...freshData });
+                        folderIdToSave = freshData.folderId || '';
+                        folderUrlToSave = freshData.folderUrl || '';
+                    } else {
+                        filesToSave = [];
+                    }
+
+                    const primaryFile = filesToSave[0] || null;
+
+                    tx.set(orderRef, {
+                        name: document.getElementById('adminName').value.trim(),
+                        wa: wa, 
+                        task: document.getElementById('adminTask').value.trim(),
+                        refCode: freshData?.refCode || existingOrder?.refCode || getReferralCode(inv),
+                        usedRef: usedRef,
+                        refReward: refReward,
+                        refRewardApplied: refRewardApplied,
+                        referralCount: freshData ? (freshData.referralCount || 0) : existingRefCount,
+                        referralEarned: freshData ? (freshData.referralEarned || 0) : existingRefEarned,
+                        referralDiscount: freshData ? (freshData.referralDiscount || 0) : existingRefDisc,
+                        referralCashback: freshData ? (freshData.referralCashback || 0) : existingRefCashback,
+                        groupSize: groupSize,
+                        assignee: document.getElementById('adminAssignee').value,
+                        price: price,
+                        dp: dp,
+                        sisa: sisa,
+                        files: filesToSave,
+                        folderId: folderIdToSave,
+                        folderUrl: folderUrlToSave,
+                        fileUrl: primaryFile ? primaryFile.url : '',
+                        fileName: primaryFile ? primaryFile.name : '',
+                        fileMimeType: primaryFile ? (primaryFile.mimeType || '') : '',
+                        deadline: document.getElementById('adminDeadline').value,
+                        status: selectedStatus,
+                        updatedAt: new Date()
+                    }, { merge: true });
                 });
 
                 const notif = document.getElementById('adminNotif');
@@ -2598,13 +2781,16 @@
                     : "Data Berhasil Tersimpan! ✅";
                 notif.classList.remove('hidden'); 
                 setTimeout(() => notif.classList.add('hidden'), 4000);
-                
-                document.getElementById('adminForm').reset();
-                document.getElementById('adminGroupSize').value = 1;
-                document.getElementById('adminRefReward').value = 15000;
+                showAdminToast(notif.innerText, 'success');
+
+                const hadPending = pendingFiles.length > 0;
+                resetAdminFormAndFiles();
+                if (hadPending) {
+                    showAdminToast('Catatan: file di antrean belum terunggah dan sudah dibersihkan.', 'info');
+                }
             } catch (error) { 
                 console.error(error);
-                alert("Gagal menyimpan data!"); 
+                showAdminToast("Gagal menyimpan data: " + (error.message || 'Periksa koneksi Firestore.'), 'error'); 
             } 
             finally { btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Data Real-Time'; }
         });
@@ -2616,6 +2802,17 @@
                     allOrdersData.push({ id: docSnap.id, ...docSnap.data() });
                 });
                 renderAdminTable();
+
+                if (activeEditorInvoice && !isUploadingFiles && !replacingFileId && !unsavedFilesDirty) {
+                    const liveOrder = allOrdersData.find(o => o.id === activeEditorInvoice);
+                    if (liveOrder) {
+                        currentInvoiceFiles = getOrderFiles(liveOrder);
+                        currentFolderId = liveOrder.folderId || '';
+                        currentFolderUrl = sanitizeHttpUrl(liveOrder.folderUrl || '');
+                        syncHiddenLegacyFileInputs();
+                        renderUploadedFilesUI();
+                    }
+                }
             });
         }
 
@@ -2711,13 +2908,25 @@
                         dpBadge = '<span class="bg-yellow-100 text-yellow-800 text-[10px] px-2 py-0.5 rounded border border-yellow-300 font-bold">Belum Lunas</span>';
                     }
 
-                    let fileLinkIcon = (data.fileUrl && data.fileUrl.trim() !== "") ? `<a href="${data.fileUrl.startsWith('http') ? data.fileUrl : 'https://'+data.fileUrl}" target="_blank" class="text-blue-500 hover:text-blue-700 ml-1 inline-block" title="Link File Aktif"><i class="fa-solid fa-link"></i></a>` : '';
-                    
-                    let assigneeBadge = data.assignee ? `<div class="mt-1.5 inline-block bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded border border-purple-300 font-bold"><i class="fa-solid fa-user-pen"></i> ${data.assignee}</div>` : '';
+                    const orderFiles = getOrderFiles(data);
+                    const fileCount = orderFiles.length;
+                    const folderSafeUrl = sanitizeHttpUrl(data.folderUrl || '');
+                    let fileLinkIcon = '';
+                    if (fileCount > 0) {
+                        const badgeCls = fileCount >= MAX_FILES_PER_INVOICE
+                            ? 'bg-green-100 text-green-800 border-green-400'
+                            : 'bg-blue-100 text-blue-800 border-blue-300';
+                        fileLinkIcon = `<button type="button" class="btn-manage-files ml-2 inline-flex items-center gap-1 ${badgeCls} border text-[10px] px-2 py-0.5 rounded-full font-black hover:opacity-80 active:scale-95 transition-all" data-id="${escapeHtml(inv)}" title="Kelola ${fileCount} file terunggah"><i class="fa-solid fa-paperclip"></i> ${fileCount}/${MAX_FILES_PER_INVOICE}</button>`;
+                        if (folderSafeUrl) {
+                            fileLinkIcon += `<a href="${escapeHtml(folderSafeUrl)}" target="_blank" rel="noopener" class="text-green-600 hover:text-green-800 ml-1 inline-block text-xs" title="Buka Folder Google Drive ${escapeHtml(inv)}"><i class="fa-brands fa-google-drive"></i></a>`;
+                        }
+                    }
+
+                    let assigneeBadge = data.assignee ? `<div class="mt-1.5 inline-block bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded border border-purple-300 font-bold"><i class="fa-solid fa-user-pen"></i> ${escapeHtml(data.assignee)}</div>` : '';
 
                     let groupBadgeAdmin = groupSize > 1 ? `<div class="mt-1.5 ml-1 inline-block bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded border border-blue-300 font-bold"><i class="fa-solid fa-users"></i> Kelompok (${groupSize} org)</div>` : '';
 
-                    let usedRefBadge = data.usedRef ? `<div class="mt-1.5 ml-1 inline-block bg-pink-100 text-pink-800 text-[10px] px-2 py-0.5 rounded border border-pink-300 font-bold"><i class="fa-solid fa-user-plus"></i> Diajak: ${data.usedRef}</div>` : '';
+                    let usedRefBadge = data.usedRef ? `<div class="mt-1.5 ml-1 inline-block bg-pink-100 text-pink-800 text-[10px] px-2 py-0.5 rounded border border-pink-300 font-bold"><i class="fa-solid fa-user-plus"></i> Diajak: ${escapeHtml(data.usedRef)}</div>` : '';
 
                     let refStatsBadge = refCount > 0 ? `<div class="mt-1.5 inline-block bg-yellow-100 text-yellow-900 text-[10px] px-2 py-0.5 rounded border border-yellow-400 font-black"><i class="fa-solid fa-gift text-brand-pink"></i> Ajak ${refCount} org (Potongan: ${formatRupiah(refEarned)})</div>` : '';
 
@@ -2725,20 +2934,20 @@
                     let refCashbackText = refCashback > 0 ? `<div class="text-[11px] text-purple-700 font-black">Bonus Cashback: ${formatRupiah(refCashback)}</div>` : '';
 
                     let btnWaRef = refCount > 0 ? 
-                        `<button class="btn-wa-ref bg-brand-yellow text-black hover:bg-yellow-400 active:scale-95 px-2.5 py-1.5 rounded transition-all duration-300 text-xs" data-id="${inv}" data-name="${data.name}" data-refcode="${myRefCode}" data-refcount="${refCount}" data-refearned="${refEarned}" data-sisa="${sisa}" data-cashback="${refCashback}" data-wa="${data.wa || ''}" title="Infokan Bonus Referral via WA"><i class="fa-solid fa-gift"></i> WA Bonus</button>` : '';
+                        `<button class="btn-wa-ref bg-brand-yellow text-black hover:bg-yellow-400 active:scale-95 px-2.5 py-1.5 rounded transition-all duration-300 text-xs" data-id="${escapeHtml(inv)}" data-name="${escapeHtml(data.name)}" data-refcode="${escapeHtml(myRefCode)}" data-refcount="${refCount}" data-refearned="${refEarned}" data-sisa="${sisa}" data-cashback="${refCashback}" data-wa="${escapeHtml(data.wa || '')}" title="Infokan Bonus Referral via WA"><i class="fa-solid fa-gift"></i> WA Bonus</button>` : '';
 
-                    let btnWaFile = (data.fileUrl && data.fileUrl.trim() !== "") ? 
-                        `<button class="btn-wa-file bg-brand-blue text-white hover:bg-blue-600 active:scale-95 px-2.5 py-1.5 rounded transition-all duration-300 text-xs" data-id="${inv}" data-name="${data.name}" data-task="${data.task}" data-file="${data.fileUrl}" data-wa="${data.wa || ''}" title="Kirim File via WA"><i class="fa-solid fa-cloud-arrow-down"></i> Kirim File</button>` : '';
+                    let btnWaFile = fileCount > 0 ? 
+                        `<button class="btn-wa-file bg-brand-blue text-white hover:bg-blue-600 active:scale-95 px-2.5 py-1.5 rounded transition-all duration-300 text-xs" data-id="${escapeHtml(inv)}" title="Kirim Semua (${fileCount}) File via WA"><i class="fa-solid fa-cloud-arrow-down"></i> Kirim File (${fileCount})</button>` : '';
 
                     tbody.innerHTML += `
                         <tr class="${rowHighlight} transition-colors group border-b">
                             <td class="p-4 tracking-wider whitespace-nowrap">
-                                <div class="font-black">${inv}</div>
-                                <div class="inline-block mt-1 bg-yellow-100 text-black border border-black px-2 py-0.5 rounded text-[10px] font-black">${myRefCode}</div>
+                                <div class="font-black">${escapeHtml(inv)}</div>
+                                <div class="inline-block mt-1 bg-yellow-100 text-black border border-black px-2 py-0.5 rounded text-[10px] font-black">${escapeHtml(myRefCode)}</div>
                             </td>
-                            <td class="p-4 min-w-[200px]">
-                                <div class="text-base text-black flex items-center">${data.name} ${fileLinkIcon}</div>
-                                <div class="text-xs text-gray-500 font-semibold mt-1">${data.task}</div>
+                            <td class="p-4 min-w-[220px]">
+                                <div class="text-base text-black flex flex-wrap items-center">${escapeHtml(data.name)} ${fileLinkIcon}</div>
+                                <div class="text-xs text-gray-500 font-semibold mt-1">${escapeHtml(data.task)}</div>
                                 <div class="flex flex-wrap gap-1">${assigneeBadge} ${groupBadgeAdmin} ${usedRefBadge} ${refStatsBadge}</div>
                             </td>
                             <td class="p-4 whitespace-nowrap">
@@ -2876,57 +3085,91 @@
                 document.querySelectorAll('.btn-wa-file').forEach(btn => {
                     btn.addEventListener('click', (e) => {
                         const id = e.currentTarget.getAttribute('data-id');
-                        const name = e.currentTarget.getAttribute('data-name');
-                        const task = e.currentTarget.getAttribute('data-task');
-                        let fileUrl = e.currentTarget.getAttribute('data-file');
-                        const wa = e.currentTarget.getAttribute('data-wa');
+                        const docData = allOrdersData.find(d => d.id === id);
+                        if (!docData) return;
 
-                        if(!wa) { alert("Nomor WA pelanggan kosong!"); return; }
-                        if(!fileUrl.startsWith('http')) { fileUrl = 'https://' + fileUrl; }
+                        const wa = docData.wa || '';
+                        if(!wa) { showAdminToast("Nomor WA pelanggan kosong!", 'warning'); return; }
 
-                        const txt = `Halo *${name}*,\n\nTugas *${task}* (Invoice: ${id}) sudah kami selesaikan dan siap untuk diunduh! 🎉\n\nBerikut adalah link file tugas kamu:\n${fileUrl}\n\nPastikan untuk segera mendownload dan mengecek file tersebut ya. Terima kasih sudah mempercayakan tugasmu pada Joki Kilat Minpres! ✨`;
+                        const files = getOrderFiles(docData);
+                        if (files.length === 0) { showAdminToast("Belum ada file pada invoice ini.", 'warning'); return; }
+
+                        let linksBlock = '';
+                        if (files.length === 1) {
+                            linksBlock = `Berikut adalah link file tugas kamu:\n${files[0].url}`;
+                        } else {
+                            linksBlock = `Berikut adalah ${files.length} link file tugas kamu:\n` +
+                                files.map((f, idx) => `${idx + 1}. *${f.name}*\n${f.url}`).join('\n\n');
+                        }
+
+                        const directLink = `https://jokiminpres.github.io/pricelist/?inv=${id}`;
+                        const txt = `Halo *${docData.name}*,\n\nTugas *${docData.task}* (Invoice: ${id}) sudah kami selesaikan dan siap untuk diunduh! 🎉\n\n${linksBlock}\n\nAtau unduh semuanya dari halaman Lacak Progres:\n${directLink}\n\nPastikan untuk segera mendownload dan mengecek file tersebut ya. Terima kasih sudah mempercayakan tugasmu pada Joki Kilat Minpres! ✨`;
                         window.open(`https://wa.me/${wa}?text=${encodeURIComponent(txt)}`, '_blank');
+                    });
+                });
+
+                const loadInvoiceIntoForm = (id, scrollToUpload = false) => {
+                    const docData = allOrdersData.find(d => d.id === id);
+                    if (!docData) return;
+
+                    document.getElementById('adminInv').value = id;
+                    document.getElementById('adminName').value = docData.name || "";
+                    document.getElementById('adminWa').value = docData.wa || "";
+                    document.getElementById('adminTask').value = docData.task || "";
+                    document.getElementById('adminUsedRef').value = docData.usedRef || "";
+                    document.getElementById('adminRefReward').value = docData.refReward !== undefined ? docData.refReward : 15000;
+                    document.getElementById('adminGroupSize').value = docData.groupSize || 1;
+                    document.getElementById('adminAssignee').value = docData.assignee || ""; 
+                    document.getElementById('adminPrice').value = docData.price || "";
+                    document.getElementById('adminDp').value = docData.dp || "";
+                    document.getElementById('adminDeadline').value = docData.deadline || "";
+
+                    let currentStatus = docData.status;
+                    if (!currentStatus || currentStatus < 1) currentStatus = 1;
+                    if (currentStatus > 4) currentStatus = 4;
+                    document.getElementById('adminStatus').value = currentStatus;
+
+                    loadInvoiceFilesIntoEditor(id, docData);
+
+                    if (scrollToUpload) {
+                        const uploadBox = document.getElementById('driveUploadBox');
+                        if (uploadBox) {
+                            uploadBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            uploadBox.classList.add('highlight-upload-box');
+                            setTimeout(() => uploadBox.classList.remove('highlight-upload-box'), 1800);
+                        }
+                    } else {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                };
+
+                document.querySelectorAll('.btn-manage-files').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = e.currentTarget.getAttribute('data-id');
+                        loadInvoiceIntoForm(id, true);
                     });
                 });
 
                 document.querySelectorAll('.btn-edit').forEach(btn => {
                     btn.addEventListener('click', (e) => {
                         const id = e.currentTarget.getAttribute('data-id');
-                        const docData = allOrdersData.find(d => d.id === id);
-                        
-                        document.getElementById('adminInv').value = id;
-                        document.getElementById('adminName').value = docData.name;
-                        document.getElementById('adminWa').value = docData.wa || "";
-                        document.getElementById('adminTask').value = docData.task;
-                        document.getElementById('adminUsedRef').value = docData.usedRef || "";
-                        document.getElementById('adminRefReward').value = docData.refReward !== undefined ? docData.refReward : 15000;
-                        document.getElementById('adminGroupSize').value = docData.groupSize || 1;
-                        document.getElementById('adminAssignee').value = docData.assignee || ""; 
-                        document.getElementById('adminPrice').value = docData.price || "";
-                        document.getElementById('adminDp').value = docData.dp || "";
-                        document.getElementById('adminFileUrl').value = docData.fileUrl || "";
-                        document.getElementById('adminFileName').value = docData.fileName || "";
-                        document.getElementById('adminFileMimeType').value = docData.fileMimeType || ""; 
-                        
-                        if(docData.deadline) {
-                            document.getElementById('adminDeadline').value = docData.deadline;
-                        } else {
-                            document.getElementById('adminDeadline').value = "";
-                        }
-
-                        let currentStatus = docData.status;
-                        if (!currentStatus || currentStatus < 1) currentStatus = 1;
-                        if (currentStatus > 4) currentStatus = 4;
-                        document.getElementById('adminStatus').value = currentStatus;
-                        
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        loadInvoiceIntoForm(id, false);
                     });
                 });
 
                 document.querySelectorAll('.btn-delete').forEach(btn => {
                     btn.addEventListener('click', async (e) => {
                         const id = e.currentTarget.getAttribute('data-id');
-                        if(confirm(`Yakin ingin menghapus data progres ${id}?`)) { await deleteDoc(doc(db, "orders", id)); }
+                        const docData = allOrdersData.find(d => d.id === id);
+                        const fc = docData ? getOrderFiles(docData).length : 0;
+                        const extra = fc > 0 ? `\n(${fc} file terkait di Google Drive tetap aman dan tidak ikut terhapus otomatis.)` : '';
+                        if (confirm(`Yakin ingin menghapus data progres ${id}?${extra}`)) {
+                            await deleteDoc(doc(db, "orders", id));
+                            if (activeEditorInvoice === id) {
+                                resetAdminFormAndFiles();
+                            }
+                            showAdminToast(`Data ${id} dihapus dari database.`, 'info');
+                        }
                     });
                 });
             }
@@ -2959,7 +3202,9 @@
                     "DP Masuk": d,
                     "Sisa Pelunasan": s,
                     "Status Pembayaran": statusBayar,
-                    "Link File": item.fileUrl || "-",
+                    "Jumlah File": getOrderFiles(item).length,
+                    "Link File": getOrderFiles(item).length > 0 ? getOrderFiles(item).map((f, idx) => `${idx + 1}. ${f.name}: ${f.url}`).join(" | ") : "-",
+                    "Folder Drive": item.folderUrl || "-",
                     "Deadline": item.deadline ? item.deadline.replace('T', ' ') : '-',
                     "Status Progres": st
                 };
@@ -3025,11 +3270,158 @@
         }
 
         // ==========================================
-        // SCRIPT UPLOAD FILE KE GOOGLE DRIVE & AUTO-SAVE
+        // SISTEM MULTIPLE FILE UPLOAD & MANAJEMEN FILE GOOGLE DRIVE (MAKS 5 FILE)
         // ==========================================
         const GAS_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbxTHKA27V5Us2xk67DiiG6kKd9_Z02rHmiNeDF0EJECwlGkijlgUurCUdYAow9Z4F0V/exec";
+        const MAX_FILES_PER_INVOICE = 5;
+        const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB per file
 
-        // Deteksi jenis file dan siapkan pilihan format download untuk customer
+        const ALLOWED_EXTENSIONS = [
+            'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx',
+            'txt', 'rtf', 'odt', 'ods', 'odp', 'zip', 'rar', '7z',
+            'jpg', 'jpeg', 'png', 'webp', 'gif',
+            'mp4', 'mov', 'mkv', 'mp3', 'wav',
+            'sav', 'spv', 'html', 'css', 'js', 'json'
+        ];
+        const BLOCKED_EXTENSIONS = [
+            'exe', 'bat', 'cmd', 'sh', 'msi', 'dll', 'php', 'phtml', 'vbs', 'scr', 'apk', 'jar'
+        ];
+
+        // State editor file aktif
+        let activeEditorInvoice = '';
+        let currentInvoiceFiles = [];
+        let currentFolderId = '';
+        let currentFolderUrl = '';
+        let pendingFiles = []; // { uid, file, signature, name, ext, size, mimeType, progress, status, message }
+        let isUploadingFiles = false;
+        let replacingFileId = null;
+        let replaceProgressMap = {}; // { [fileRecordId]: { progress, message, status } }
+        let unsavedFilesDirty = false;
+        let pendingCounter = 0;
+
+        // ---------- Helper Keamanan & Utilitas ----------
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeHttpUrl(rawUrl) {
+            const str = String(rawUrl || '').trim();
+            if (!str) return '';
+            let candidate = str;
+            if (!/^https?:\/\//i.test(candidate)) {
+                if (/^(javascript|data|vbscript):/i.test(candidate)) return '';
+                candidate = 'https://' + candidate;
+            }
+            try {
+                const parsed = new URL(candidate);
+                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                    return parsed.href;
+                }
+            } catch (_) {
+                return '';
+            }
+            return '';
+        }
+
+        function sanitizeInvoiceId(raw) {
+            return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').substring(0, 60);
+        }
+
+        function getFileExtension(name) {
+            const str = String(name || '');
+            const dotIdx = str.lastIndexOf('.');
+            if (dotIdx === -1 || dotIdx === str.length - 1) return '';
+            return str.substring(dotIdx + 1).toLowerCase();
+        }
+
+        function formatFileSize(bytes) {
+            const num = Number(bytes) || 0;
+            if (num <= 0) return 'Ukuran tidak diketahui';
+            if (num < 1024) return `${num} B`;
+            if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+            return `${(num / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        function getFileVisualMeta(name, mimeType = '', url = '') {
+            const ext = getFileExtension(name);
+            const mime = String(mimeType || '').toLowerCase();
+            if (/docs\.google\.com\/document\/d\//i.test(url)) return { icon: 'fa-file-word', color: 'text-blue-600 bg-blue-100 border-blue-300', label: 'GDOC' };
+            if (/spreadsheets\/d\//i.test(url)) return { icon: 'fa-file-excel', color: 'text-green-700 bg-green-100 border-green-300', label: 'GSHEET' };
+            if (ext === 'pdf' || mime === 'application/pdf') return { icon: 'fa-file-pdf', color: 'text-red-600 bg-red-100 border-red-300', label: 'PDF' };
+            if (['doc', 'docx', 'odt', 'rtf'].includes(ext) || mime.includes('word')) return { icon: 'fa-file-word', color: 'text-blue-600 bg-blue-100 border-blue-300', label: (ext || 'DOC').toUpperCase() };
+            if (['xls', 'xlsx', 'csv', 'ods'].includes(ext) || mime.includes('spreadsheet') || mime.includes('excel')) return { icon: 'fa-file-excel', color: 'text-green-700 bg-green-100 border-green-300', label: (ext || 'XLSX').toUpperCase() };
+            if (['ppt', 'pptx', 'odp'].includes(ext) || mime.includes('presentation')) return { icon: 'fa-file-powerpoint', color: 'text-orange-600 bg-orange-100 border-orange-300', label: (ext || 'PPT').toUpperCase() };
+            if (['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) || mime.startsWith('image/')) return { icon: 'fa-file-image', color: 'text-pink-600 bg-pink-100 border-pink-300', label: (ext || 'IMG').toUpperCase() };
+            if (['mp4', 'mov', 'mkv'].includes(ext) || mime.startsWith('video/')) return { icon: 'fa-file-video', color: 'text-purple-700 bg-purple-100 border-purple-300', label: (ext || 'VID').toUpperCase() };
+            if (['mp3', 'wav'].includes(ext) || mime.startsWith('audio/')) return { icon: 'fa-file-audio', color: 'text-indigo-700 bg-indigo-100 border-indigo-300', label: (ext || 'AUD').toUpperCase() };
+            if (['zip', 'rar', '7z'].includes(ext)) return { icon: 'fa-file-zipper', color: 'text-amber-700 bg-amber-100 border-amber-300', label: (ext || 'ZIP').toUpperCase() };
+            if (['html', 'css', 'js', 'json', 'sav', 'spv'].includes(ext)) return { icon: 'fa-file-code', color: 'text-slate-700 bg-slate-200 border-slate-400', label: (ext || 'CODE').toUpperCase() };
+            return { icon: 'fa-file-lines', color: 'text-gray-700 bg-gray-100 border-gray-300', label: (ext || 'FILE').toUpperCase() };
+        }
+
+        function deriveNameFromUrl(url) {
+            if (/docs\.google\.com\/document\/d\//i.test(url)) return 'Dokumen Tugas (Google Docs)';
+            if (/spreadsheets\/d\//i.test(url)) return 'Spreadsheet Tugas (Google Sheets)';
+            return 'File Tugas';
+        }
+
+        function showAdminToast(message, type = 'info') {
+            const container = document.getElementById('adminToastContainer');
+            if (!container) {
+                console.log(`[${type}] ${message}`);
+                return;
+            }
+            const styles = {
+                success: { bg: 'bg-green-100 border-green-700 text-green-900', icon: 'fa-circle-check text-green-600' },
+                error:   { bg: 'bg-red-100 border-red-700 text-red-900', icon: 'fa-circle-xmark text-red-600' },
+                warning: { bg: 'bg-yellow-100 border-yellow-700 text-yellow-900', icon: 'fa-triangle-exclamation text-yellow-600' },
+                info:    { bg: 'bg-blue-100 border-blue-700 text-blue-900', icon: 'fa-circle-info text-blue-600' }
+            };
+            const st = styles[type] || styles.info;
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto toast-enter flex items-start gap-2.5 p-3 rounded-xl border-2 border-black shadow-brutal-sm ${st.bg} text-xs font-bold`;
+            toast.innerHTML = `
+                <i class="fa-solid ${st.icon} text-base mt-0.5 shrink-0"></i>
+                <div class="flex-1 min-w-0 leading-snug break-words">${escapeHtml(message)}</div>
+                <button type="button" class="text-black/60 hover:text-black shrink-0" aria-label="Tutup notifikasi">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            `;
+            const closeBtn = toast.querySelector('button');
+            const removeToast = () => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(16px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 220);
+            };
+            closeBtn.addEventListener('click', removeToast);
+            container.appendChild(toast);
+            setTimeout(removeToast, type === 'error' ? 6000 : 4200);
+        }
+
+        function validateFileBeforeUpload(file) {
+            if (!file) return 'File tidak valid.';
+            if (file.size === 0) return `"${file.name}" kosong (0 byte) dan tidak bisa diunggah.`;
+            if (file.size > MAX_FILE_SIZE_BYTES) {
+                return `"${file.name}" (${formatFileSize(file.size)}) melebihi batas 20 MB. Gunakan opsi "Tambah link Drive manual".`;
+            }
+            const ext = getFileExtension(file.name);
+            if (BLOCKED_EXTENSIONS.includes(ext)) {
+                return `Tipe file .${ext} pada "${file.name}" diblokir demi keamanan.`;
+            }
+            if (ext && !ALLOWED_EXTENSIONS.includes(ext)) {
+                return `Format file .${ext} pada "${file.name}" tidak didukung.`;
+            }
+            return null;
+        }
+
+        // ---------- Normalisasi Data Multi-File (Kompatibel Data Lama) ----------
         function getGoogleFileId(fileUrl, type) {
             if (!fileUrl || typeof fileUrl !== 'string') return null;
             const patterns = type === 'sheet'
@@ -3044,9 +3436,70 @@
             return null;
         }
 
-        function getCustomerDownloadOptions(orderData, fileUrl) {
-            const fileName = String(orderData.fileName || '').toLowerCase();
-            const mimeType = String(orderData.fileMimeType || '').toLowerCase();
+        function extractAnyDriveId(fileUrl) {
+            return getGoogleFileId(fileUrl, 'drive')
+                || getGoogleFileId(fileUrl, 'doc')
+                || getGoogleFileId(fileUrl, 'sheet')
+                || '';
+        }
+
+        function getOrderFiles(orderData) {
+            if (!orderData) return [];
+            const list = [];
+            if (Array.isArray(orderData.files) && orderData.files.length > 0) {
+                orderData.files.forEach((f, idx) => {
+                    if (!f || !f.url) return;
+                    const cleanUrl = sanitizeHttpUrl(f.url);
+                    if (!cleanUrl) return;
+                    const name = String(f.name || f.originalName || `File Tugas ${idx + 1}`).trim();
+                    const ext = String(f.ext || getFileExtension(name)).toLowerCase();
+                    list.push({
+                        id: String(f.id || f.fileId || `file_${idx}`),
+                        fileId: String(f.fileId || ''),
+                        name: name,
+                        originalName: String(f.originalName || name).trim(),
+                        url: cleanUrl,
+                        downloadUrl: sanitizeHttpUrl(f.downloadUrl || ''),
+                        mimeType: String(f.mimeType || '').trim(),
+                        ext: ext,
+                        size: Number(f.size) || 0,
+                        source: f.source || (f.fileId ? 'drive' : 'manual'),
+                        uploadedAt: String(f.uploadedAt || ''),
+                        folderId: String(f.folderId || orderData.folderId || ''),
+                        folderUrl: sanitizeHttpUrl(f.folderUrl || orderData.folderUrl || ''),
+                        invoiceId: String(f.invoiceId || orderData.id || '')
+                    });
+                });
+            } else if (orderData.fileUrl && String(orderData.fileUrl).trim() !== '') {
+                const cleanUrl = sanitizeHttpUrl(orderData.fileUrl);
+                if (cleanUrl) {
+                    const name = String(orderData.fileName || deriveNameFromUrl(cleanUrl)).trim();
+                    list.push({
+                        id: `legacy_${orderData.id || '0'}`,
+                        fileId: extractAnyDriveId(cleanUrl) || '',
+                        name: name,
+                        originalName: name,
+                        url: cleanUrl,
+                        downloadUrl: '',
+                        mimeType: String(orderData.fileMimeType || '').trim(),
+                        ext: getFileExtension(name),
+                        size: 0,
+                        source: 'legacy',
+                        uploadedAt: '',
+                        folderId: String(orderData.folderId || ''),
+                        folderUrl: sanitizeHttpUrl(orderData.folderUrl || ''),
+                        invoiceId: String(orderData.id || '')
+                    });
+                }
+            }
+            return list.slice(0, MAX_FILES_PER_INVOICE);
+        }
+
+        // ---------- Halaman Pelanggan: Daftar Download 1–5 File ----------
+        function getCustomerDownloadOptions(fileItem) {
+            const fileUrl = fileItem.url || '';
+            const fileName = String(fileItem.name || '').toLowerCase();
+            const mimeType = String(fileItem.mimeType || '').toLowerCase();
             const isGoogleSheet = /spreadsheets\/d\//i.test(fileUrl);
             const isGoogleDoc = /docs\.google\.com\/document\/d\//i.test(fileUrl);
             const isExcel = /\.(xlsx|xls|csv)$/i.test(fileName) ||
@@ -3066,10 +3519,11 @@
             ];
             if (isPdf) return [{ value: 'pdf', label: 'PDF (.pdf)' }];
             if (isWord) return [{ value: 'word', label: 'Word (.docx)' }];
-            return [{ value: 'original', label: 'Format asli file' }];
+            return [{ value: 'original', label: 'Format Asli' }];
         }
 
-        function getCustomerDownloadUrl(fileUrl, format, orderData) {
+        function getCustomerDownloadUrl(fileItem, format) {
+            const fileUrl = fileItem.url || '';
             if (!fileUrl) return '#';
 
             const docId = getGoogleFileId(fileUrl, 'doc');
@@ -3082,109 +3536,1191 @@
                 return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx`;
             }
 
-            const fileId = getGoogleFileId(fileUrl, 'drive');
-            const fileName = String(orderData.fileName || '').toLowerCase();
-            const mimeType = String(orderData.fileMimeType || '').toLowerCase();
-            const isExcel = /\.(xlsx|xls|csv)$/i.test(fileName) ||
-                mimeType.includes('spreadsheet') || mimeType.includes('excel');
+            if (fileItem.downloadUrl) return fileItem.downloadUrl;
 
-            // Untuk file Excel biasa di Google Drive, unduh file aslinya tanpa mengubah format.
-            if (isExcel && fileId) {
+            const fileId = fileItem.fileId || getGoogleFileId(fileUrl, 'drive');
+            if (fileId && /drive\.google\.com/i.test(fileUrl)) {
                 return `https://drive.google.com/uc?export=download&id=${fileId}`;
             }
             return fileUrl;
         }
 
-        function setupCustomerDownload(orderData, fileUrl) {
-            const select = document.getElementById('clientDownloadFormat');
-            const button = document.getElementById('btnDownloadClient');
-            const hint = document.getElementById('downloadFormatHint');
-            const options = getCustomerDownloadOptions(orderData, fileUrl);
+        function setupCustomerDownloadList(files) {
+            const listEl = document.getElementById('clientFilesList');
+            const countBadge = document.getElementById('clientFilesCountBadge');
+            if (!listEl) return;
 
-            select.innerHTML = options.map(option =>
-                `<option value="${option.value}">${option.label}</option>`
-            ).join('');
+            listEl.innerHTML = '';
+            if (countBadge) {
+                countBadge.textContent = `${files.length} File Siap Unduh`;
+            }
 
-            const updateLink = () => {
-                button.href = getCustomerDownloadUrl(fileUrl, select.value, orderData);
-                hint.textContent = options.length > 1
-                    ? 'Kamu bisa memilih PDF atau Word sesuai kebutuhan'
-                    : options[0].value === 'excel'
-                        ? 'File spreadsheet akan selalu diunduh dalam format Excel'
-                        : 'File tersedia dalam format aslinya';
-            };
+            files.forEach((fileItem, idx) => {
+                const visual = getFileVisualMeta(fileItem.name, fileItem.mimeType, fileItem.url);
+                const options = getCustomerDownloadOptions(fileItem);
+                const sizeText = fileItem.size > 0 ? formatFileSize(fileItem.size) : '';
 
-            select.onchange = updateLink;
-            updateLink();
+                const card = document.createElement('div');
+                card.className = 'bg-white border-4 border-black rounded-xl p-3.5 shadow-brutal-sm flex flex-col gap-3';
+
+                const infoRow = document.createElement('div');
+                infoRow.className = 'flex items-start gap-3';
+                infoRow.innerHTML = `
+                    <div class="w-11 h-11 rounded-xl border-2 border-black flex items-center justify-center shrink-0 ${visual.color}">
+                        <i class="fa-solid ${visual.icon} text-xl"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                            <span class="text-[10px] font-black bg-black text-brand-yellow px-1.5 py-0.5 rounded">#${idx + 1}</span>
+                            <span class="text-[10px] font-black border border-black/30 px-1.5 py-0.5 rounded bg-gray-100 uppercase">${escapeHtml(visual.label)}</span>
+                            ${sizeText ? `<span class="text-[10px] font-bold text-gray-500">${escapeHtml(sizeText)}</span>` : ''}
+                        </div>
+                        <p class="font-black text-sm md:text-base text-black break-words leading-snug">${escapeHtml(fileItem.name)}</p>
+                    </div>
+                `;
+                card.appendChild(infoRow);
+
+                const actionRow = document.createElement('div');
+                actionRow.className = 'flex flex-col sm:flex-row gap-2 items-stretch sm:items-center';
+
+                let selectEl = null;
+                if (options.length > 1) {
+                    selectEl = document.createElement('select');
+                    selectEl.className = 'sm:w-40 bg-gray-50 text-black font-bold text-xs px-3 py-2.5 border-2 border-black rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-green';
+                    selectEl.setAttribute('aria-label', `Pilih format download untuk ${fileItem.name}`);
+                    options.forEach(opt => {
+                        const o = document.createElement('option');
+                        o.value = opt.value;
+                        o.textContent = opt.label;
+                        selectEl.appendChild(o);
+                    });
+                    actionRow.appendChild(selectEl);
+                }
+
+                const dlBtn = document.createElement('a');
+                dlBtn.target = '_blank';
+                dlBtn.rel = 'noopener noreferrer';
+                dlBtn.href = getCustomerDownloadUrl(fileItem, options[0].value);
+                dlBtn.className = 'flex-1 bg-brand-green text-black text-center font-black text-sm py-2.5 px-4 border-2 border-black rounded-xl shadow-brutal-sm hover:-translate-y-0.5 active:scale-95 transition-all inline-flex items-center justify-center gap-2';
+                dlBtn.innerHTML = `<i class="fa-solid fa-cloud-arrow-down"></i> DOWNLOAD FILE ${files.length > 1 ? idx + 1 : 'TUGAS'}`;
+
+                if (selectEl) {
+                    selectEl.addEventListener('change', () => {
+                        dlBtn.href = getCustomerDownloadUrl(fileItem, selectEl.value);
+                    });
+                }
+                actionRow.appendChild(dlBtn);
+
+                const viewBtn = document.createElement('a');
+                viewBtn.href = fileItem.url;
+                viewBtn.target = '_blank';
+                viewBtn.rel = 'noopener noreferrer';
+                viewBtn.className = 'sm:w-auto bg-white text-black font-bold text-xs py-2.5 px-3 border-2 border-black rounded-xl hover:bg-brand-yellow active:scale-95 transition-all inline-flex items-center justify-center gap-1.5';
+                viewBtn.title = 'Lihat / buka file di Google Drive';
+                viewBtn.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square"></i> <span>Lihat</span>';
+                actionRow.appendChild(viewBtn);
+
+                card.appendChild(actionRow);
+                listEl.appendChild(card);
+            });
         }
 
-        document.getElementById('btnUploadDrive').addEventListener('click', async () => {
-            const fileInput = document.getElementById('adminUploadFile');
-            const file = fileInput.files[0];
-            const btnUpload = document.getElementById('btnUploadDrive');
-            const linkInput = document.getElementById('adminFileUrl');
+        // ---------- Sinkronisasi Legacy Input & State Editor ----------
+        function syncHiddenLegacyFileInputs() {
+            const first = currentInvoiceFiles[0] || null;
+            const urlEl = document.getElementById('adminFileUrl');
+            const nameEl = document.getElementById('adminFileName');
+            const mimeEl = document.getElementById('adminFileMimeType');
+            if (urlEl) urlEl.value = first ? first.url : '';
+            if (nameEl) nameEl.value = first ? first.name : '';
+            if (mimeEl) mimeEl.value = first ? (first.mimeType || '') : '';
+        }
 
-            if (!file) {
-                alert("Pilih file tugasnya dulu ya min!");
+        function loadInvoiceFilesIntoEditor(inv, docData) {
+            activeEditorInvoice = sanitizeInvoiceId(inv);
+            currentInvoiceFiles = docData ? getOrderFiles({ id: activeEditorInvoice, ...docData }) : [];
+            currentFolderId = docData?.folderId || '';
+            currentFolderUrl = sanitizeHttpUrl(docData?.folderUrl || '');
+            pendingFiles = [];
+            unsavedFilesDirty = false;
+            replaceProgressMap = {};
+            replacingFileId = null;
+            syncHiddenLegacyFileInputs();
+            renderAllFileManagerUI();
+        }
+
+        function syncEditorFilesForInvoiceInput(rawInv, options = {}) {
+            const cleanInv = sanitizeInvoiceId(rawInv);
+            const label = document.getElementById('uploadInvoiceLabel');
+            if (label) {
+                label.textContent = cleanInv || '(Isi No. Invoice dulu)';
+            }
+
+            if (!cleanInv) {
+                if (options.forceClearIfMissing && !unsavedFilesDirty) {
+                    activeEditorInvoice = '';
+                    currentInvoiceFiles = [];
+                    currentFolderId = '';
+                    currentFolderUrl = '';
+                    syncHiddenLegacyFileInputs();
+                }
+                renderAllFileManagerUI();
                 return;
             }
 
-            const originalText = btnUpload.innerHTML;
-            btnUpload.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Uploading...';
-            btnUpload.disabled = true;
+            const existing = allOrdersData.find(o => o.id === cleanInv);
+            if (existing && activeEditorInvoice !== cleanInv) {
+                if (!unsavedFilesDirty || options.forceClearIfMissing) {
+                    loadInvoiceFilesIntoEditor(cleanInv, existing);
+                    return;
+                }
+            } else if (!existing && options.forceClearIfMissing) {
+                activeEditorInvoice = cleanInv;
+                currentInvoiceFiles = [];
+                currentFolderId = '';
+                currentFolderUrl = '';
+                unsavedFilesDirty = false;
+                pendingFiles = [];
+                syncHiddenLegacyFileInputs();
+            }
+            renderAllFileManagerUI();
+        }
 
-            const reader = new FileReader();
-            reader.onload = async function() {
-                const base64Data = reader.result.split(',')[1];
-                
-                try {
-                    const response = await fetch(GAS_UPLOAD_URL, {
-                        method: 'POST',
-                        body: JSON.stringify({
-                            filename: file.name,
-                            mimeType: file.type,
-                            base64: base64Data
-                        }),
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+        function resetAdminFormAndFiles() {
+            const form = document.getElementById('adminForm');
+            if (form) form.reset();
+            const gEl = document.getElementById('adminGroupSize');
+            const rEl = document.getElementById('adminRefReward');
+            if (gEl) gEl.value = 1;
+            if (rEl) rEl.value = 15000;
+            activeEditorInvoice = '';
+            currentInvoiceFiles = [];
+            currentFolderId = '';
+            currentFolderUrl = '';
+            pendingFiles = [];
+            unsavedFilesDirty = false;
+            replaceProgressMap = {};
+            replacingFileId = null;
+            const fileInput = document.getElementById('adminUploadFile');
+            const repInput = document.getElementById('adminReplaceFileInput');
+            if (fileInput) fileInput.value = '';
+            if (repInput) repInput.value = '';
+            syncHiddenLegacyFileInputs();
+            renderAllFileManagerUI();
+        }
+
+        // ---------- UI Renderer Admin File Manager ----------
+        function renderAllFileManagerUI() {
+            const invInputVal = sanitizeInvoiceId(document.getElementById('adminInv')?.value || '');
+            const invLabel = document.getElementById('uploadInvoiceLabel');
+            if (invLabel) {
+                invLabel.textContent = invInputVal || '(Isi No. Invoice dulu)';
+            }
+
+            const folderBtn = document.getElementById('btnOpenInvoiceFolder');
+            if (folderBtn) {
+                if (currentFolderUrl) {
+                    folderBtn.href = currentFolderUrl;
+                    folderBtn.classList.remove('hidden');
+                    folderBtn.classList.add('inline-flex');
+                } else {
+                    folderBtn.classList.add('hidden');
+                    folderBtn.classList.remove('inline-flex');
+                }
+            }
+
+            const uploadedCount = currentInvoiceFiles.length;
+            const pendingCount = pendingFiles.length;
+            const remainingForNew = Math.max(0, MAX_FILES_PER_INVOICE - uploadedCount - pendingCount);
+
+            const quotaBadge = document.getElementById('uploadQuotaBadge');
+            if (quotaBadge) {
+                quotaBadge.textContent = `${uploadedCount}/${MAX_FILES_PER_INVOICE} file terunggah`;
+                quotaBadge.className = uploadedCount >= MAX_FILES_PER_INVOICE
+                    ? 'text-[11px] font-black px-2.5 py-0.5 rounded-full border-2 border-black bg-brand-green text-black whitespace-nowrap'
+                    : uploadedCount > 0
+                        ? 'text-[11px] font-black px-2.5 py-0.5 rounded-full border-2 border-black bg-brand-yellow text-black whitespace-nowrap'
+                        : 'text-[11px] font-black px-2.5 py-0.5 rounded-full border-2 border-black bg-gray-200 text-black whitespace-nowrap';
+            }
+
+            const hintEl = document.getElementById('dropzoneQuotaHint');
+            const chooseBtn = document.getElementById('btnChooseFiles');
+            const dropZone = document.getElementById('driveDropZone');
+            const isFullUploaded = uploadedCount >= MAX_FILES_PER_INVOICE;
+
+            if (hintEl) {
+                if (isFullUploaded) {
+                    hintEl.textContent = 'Kuota 5/5 penuh. Hapus atau gunakan tombol Revisi pada file di bawah.';
+                    hintEl.className = 'text-[10px] font-black text-green-700 mt-2';
+                } else if (remainingForNew === 0) {
+                    hintEl.textContent = `Slot penuh oleh antrean (${uploadedCount} tersimpan + ${pendingCount} antrean). Klik Upload.`;
+                    hintEl.className = 'text-[10px] font-black text-amber-700 mt-2';
+                } else {
+                    hintEl.textContent = `Sisa slot yang bisa ditambahkan: ${remainingForNew} file`;
+                    hintEl.className = 'text-[10px] font-bold text-gray-500 mt-2';
+                }
+            }
+
+            if (chooseBtn) {
+                chooseBtn.disabled = remainingForNew === 0 || isUploadingFiles || Boolean(replacingFileId);
+                chooseBtn.classList.toggle('opacity-50', chooseBtn.disabled);
+                chooseBtn.classList.toggle('cursor-not-allowed', chooseBtn.disabled);
+            }
+            if (dropZone) {
+                dropZone.classList.toggle('opacity-70', isFullUploaded && pendingCount === 0);
+            }
+
+            const unsavedBadge = document.getElementById('unsavedFilesBadge');
+            if (unsavedBadge) {
+                unsavedBadge.classList.toggle('hidden', !unsavedFilesDirty);
+            }
+
+            renderPendingFilesUI();
+            renderUploadedFilesUI();
+        }
+
+        function renderPendingFilesUI() {
+            const section = document.getElementById('pendingFilesSection');
+            const listEl = document.getElementById('pendingFilesList');
+            const countLabel = document.getElementById('pendingCountLabel');
+            const uploadBtn = document.getElementById('btnUploadDrive');
+            const clearBtn = document.getElementById('btnClearPending');
+
+            if (!section || !listEl) return;
+
+            if (pendingFiles.length === 0) {
+                section.classList.add('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+
+            section.classList.remove('hidden');
+            if (countLabel) countLabel.textContent = String(pendingFiles.length);
+
+            const readyCount = pendingFiles.filter(f => f.status === 'ready' || f.status === 'error').length;
+            if (uploadBtn) {
+                uploadBtn.disabled = isUploadingFiles || readyCount === 0 || Boolean(replacingFileId);
+                const labelSpan = uploadBtn.querySelector('span');
+                const iconEl = uploadBtn.querySelector('i');
+                if (isUploadingFiles) {
+                    if (iconEl) iconEl.className = 'fa-solid fa-spinner fa-spin';
+                    if (labelSpan) labelSpan.textContent = 'Sedang Mengunggah...';
+                } else {
+                    if (iconEl) iconEl.className = 'fa-solid fa-cloud-arrow-up';
+                    const hasRetry = pendingFiles.some(f => f.status === 'error');
+                    if (labelSpan) labelSpan.textContent = hasRetry
+                        ? `Upload / Coba Ulang (${readyCount} File)`
+                        : `Upload ${readyCount} File ke Drive`;
+                }
+            }
+            if (clearBtn) {
+                clearBtn.disabled = isUploadingFiles;
+                clearBtn.classList.toggle('opacity-40', isUploadingFiles);
+            }
+
+            listEl.innerHTML = '';
+            pendingFiles.forEach(item => {
+                const visual = getFileVisualMeta(item.name, item.mimeType);
+                let statusBadge = '';
+                let barColor = 'bg-brand-blue';
+                let barAnim = '';
+
+                if (item.status === 'ready') {
+                    statusBadge = '<span class="text-[10px] font-bold text-gray-600">Siap upload</span>';
+                } else if (item.status === 'reading') {
+                    statusBadge = `<span class="text-[10px] font-black text-blue-700"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Membaca ${item.progress}%</span>`;
+                    barAnim = 'progress-bar-animated';
+                } else if (item.status === 'uploading') {
+                    statusBadge = `<span class="text-[10px] font-black text-blue-700"><i class="fa-solid fa-arrow-up-from-bracket mr-1"></i>Mengunggah ${item.progress}%</span>`;
+                    barAnim = 'progress-bar-animated';
+                } else if (item.status === 'saving') {
+                    statusBadge = '<span class="text-[10px] font-black text-purple-700"><i class="fa-solid fa-database mr-1"></i>Menyimpan DB...</span>';
+                    barColor = 'bg-brand-purple';
+                    barAnim = 'progress-bar-animated';
+                } else if (item.status === 'success') {
+                    statusBadge = '<span class="text-[10px] font-black text-green-700"><i class="fa-solid fa-circle-check mr-1"></i>Berhasil!</span>';
+                    barColor = 'bg-brand-green';
+                } else if (item.status === 'error') {
+                    statusBadge = '<span class="text-[10px] font-black text-red-700"><i class="fa-solid fa-circle-xmark mr-1"></i>Gagal</span>';
+                    barColor = 'bg-red-500';
+                }
+
+                const showBar = item.status !== 'ready';
+                const row = document.createElement('div');
+                row.className = 'bg-white border-2 border-gray-300 rounded-lg p-2.5 space-y-1.5';
+                row.innerHTML = `
+                    <div class="flex items-start gap-2">
+                        <div class="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${visual.color}">
+                            <i class="fa-solid ${visual.icon} text-sm"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-black text-black truncate" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</p>
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-bold text-gray-500">
+                                <span class="bg-gray-100 border border-gray-300 px-1 rounded text-gray-700">${escapeHtml(visual.label)}</span>
+                                <span>${escapeHtml(formatFileSize(item.size))}</span>
+                                ${statusBadge}
+                            </div>
+                        </div>
+                        <button type="button" class="btn-remove-pending text-red-500 hover:text-red-700 hover:bg-red-50 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isUploadingFiles ? 'opacity-30 pointer-events-none' : ''}" data-uid="${escapeHtml(item.uid)}" title="Hapus dari antrean">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    ${showBar ? `
+                    <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden border border-black/40">
+                        <div class="h-full ${barColor} ${barAnim} transition-all duration-200" style="width: ${Math.max(0, Math.min(100, item.progress))}%"></div>
+                    </div>` : ''}
+                    ${item.status === 'error' && item.message ? `<p class="text-[10px] font-bold text-red-600 leading-tight break-words">${escapeHtml(item.message)}</p>` : ''}
+                `;
+                listEl.appendChild(row);
+            });
+
+            listEl.querySelectorAll('.btn-remove-pending').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (isUploadingFiles) return;
+                    const uid = e.currentTarget.getAttribute('data-uid');
+                    pendingFiles = pendingFiles.filter(f => f.uid !== uid);
+                    renderAllFileManagerUI();
+                });
+            });
+        }
+
+        function renderUploadedFilesUI() {
+            const listEl = document.getElementById('uploadedFilesList');
+            const emptyEl = document.getElementById('uploadedFilesEmpty');
+            const countLabel = document.getElementById('uploadedCountLabel');
+            if (!listEl || !emptyEl) return;
+
+            if (countLabel) countLabel.textContent = String(currentInvoiceFiles.length);
+
+            if (currentInvoiceFiles.length === 0) {
+                emptyEl.classList.remove('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = '';
+
+            currentInvoiceFiles.forEach((f, idx) => {
+                const visual = getFileVisualMeta(f.name, f.mimeType, f.url);
+                const sizeText = f.size > 0 ? formatFileSize(f.size) : '';
+                const rep = replaceProgressMap[f.id] || null;
+                const isBusy = replacingFileId === f.id;
+                const sourceTag = f.source === 'manual'
+                    ? '<span class="text-[9px] font-black bg-yellow-100 text-yellow-800 border border-yellow-300 px-1 rounded">MANUAL</span>'
+                    : f.source === 'legacy'
+                        ? '<span class="text-[9px] font-black bg-gray-100 text-gray-600 border border-gray-300 px-1 rounded">LAMA</span>'
+                        : '<span class="text-[9px] font-black bg-green-100 text-green-700 border border-green-300 px-1 rounded">DRIVE</span>';
+
+                const card = document.createElement('div');
+                card.className = 'bg-white border-2 border-black/80 rounded-lg p-2.5 space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-start gap-2">
+                        <div class="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${visual.color}">
+                            <i class="fa-solid ${visual.icon} text-sm"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-black text-black truncate" title="${escapeHtml(f.name)}">${idx + 1}. ${escapeHtml(f.name)}</p>
+                            <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-bold text-gray-500 mt-0.5">
+                                <span class="bg-gray-100 border border-gray-300 px-1 rounded text-gray-700">${escapeHtml(visual.label)}</span>
+                                ${sourceTag}
+                                ${sizeText ? `<span>${escapeHtml(sizeText)}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    ${rep ? `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] font-black ${rep.status === 'error' ? 'text-red-600' : 'text-blue-700'}">
+                            <span>${escapeHtml(rep.message)}</span>
+                            <span>${rep.progress}%</span>
+                        </div>
+                        <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden border border-black/40">
+                            <div class="h-full ${rep.status === 'error' ? 'bg-red-500' : 'bg-brand-yellow progress-bar-animated'} transition-all duration-200" style="width: ${rep.progress}%"></div>
+                        </div>
+                    </div>` : ''}
+                    <div class="flex flex-wrap gap-1.5 pt-1 border-t border-dashed border-gray-200">
+                        <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[78px] text-center bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-300 rounded-md px-2 py-1 text-[10px] font-black transition-all">
+                            <i class="fa-brands fa-google-drive mr-1"></i>Drive
+                        </a>
+                        <button type="button" class="btn-replace-uploaded flex-1 min-w-[78px] bg-yellow-50 text-yellow-900 hover:bg-brand-yellow border border-yellow-400 rounded-md px-2 py-1 text-[10px] font-black transition-all ${isBusy || isUploadingFiles ? 'opacity-40 pointer-events-none' : ''}" data-file-id="${escapeHtml(f.id)}">
+                            <i class="fa-solid fa-arrows-rotate mr-1"></i>Revisi
+                        </button>
+                        <button type="button" class="btn-delete-uploaded bg-red-50 text-red-600 hover:bg-red-100 border border-red-300 rounded-md px-2.5 py-1 text-[10px] font-black transition-all ${isBusy || isUploadingFiles ? 'opacity-40 pointer-events-none' : ''}" data-file-id="${escapeHtml(f.id)}" title="Hapus file">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+
+            listEl.querySelectorAll('.btn-replace-uploaded').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (isUploadingFiles || replacingFileId) return;
+                    const fid = e.currentTarget.getAttribute('data-file-id');
+                    const inv = sanitizeInvoiceId(document.getElementById('adminInv').value);
+                    if (!inv) {
+                        showAdminToast('Isi Nomor Invoice dulu sebelum merevisi file.', 'warning');
+                        return;
+                    }
+                    replacingFileId = fid;
+                    const repInput = document.getElementById('adminReplaceFileInput');
+                    if (repInput) {
+                        repInput.value = '';
+                        repInput.click();
+                    }
+                });
+            });
+
+            listEl.querySelectorAll('.btn-delete-uploaded').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const fid = e.currentTarget.getAttribute('data-file-id');
+                    await handleDeleteUploadedFile(fid);
+                });
+            });
+        }
+
+        // ---------- Tambah File ke Antrean (Multi / Satu per Satu / Drag & Drop) ----------
+        function addFilesToPendingQueue(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            if (isUploadingFiles) {
+                showAdminToast('Tunggu proses upload saat ini selesai dulu.', 'warning');
+                return;
+            }
+
+            const inv = sanitizeInvoiceId(document.getElementById('adminInv').value);
+            if (inv && activeEditorInvoice && activeEditorInvoice !== inv && currentInvoiceFiles.length > 0 && unsavedFilesDirty) {
+                showAdminToast(`Ada file belum disimpan untuk ${activeEditorInvoice}. Simpan dulu atau klik "Baru".`, 'warning');
+                return;
+            }
+
+            let added = 0;
+            const issues = [];
+
+            Array.from(fileList).forEach(file => {
+                const totalCount = currentInvoiceFiles.length + pendingFiles.length;
+                if (totalCount >= MAX_FILES_PER_INVOICE) {
+                    issues.push(`Batas maksimal ${MAX_FILES_PER_INVOICE} file tercapai ("${file.name}" tidak ditambahkan).`);
+                    return;
+                }
+
+                const validationError = validateFileBeforeUpload(file);
+                if (validationError) {
+                    issues.push(validationError);
+                    return;
+                }
+
+                const sig = `${file.name.toLowerCase()}|${file.size}|${file.lastModified}`;
+                const dupInPending = pendingFiles.some(p => p.signature === sig);
+                const dupInUploaded = currentInvoiceFiles.some(u =>
+                    u.originalName.toLowerCase() === file.name.toLowerCase() && u.size > 0 && u.size === file.size
+                );
+
+                if (dupInPending) {
+                    issues.push(`"${file.name}" sudah ada di antrean upload (duplikat dicegah).`);
+                    return;
+                }
+                if (dupInUploaded) {
+                    issues.push(`"${file.name}" dengan ukuran sama sudah terunggah pada invoice ini. Gunakan tombol "Revisi" jika ingin menggantinya.`);
+                    return;
+                }
+
+                pendingFiles.push({
+                    uid: `p_${Date.now()}_${++pendingCounter}`,
+                    file: file,
+                    signature: sig,
+                    name: file.name,
+                    ext: getFileExtension(file.name),
+                    size: file.size,
+                    mimeType: file.type || 'application/octet-stream',
+                    progress: 0,
+                    status: 'ready',
+                    message: ''
+                });
+                added++;
+            });
+
+            if (added > 0) {
+                showAdminToast(`${added} file ditambahkan ke antrean upload.`, 'info');
+            }
+            if (issues.length > 0) {
+                issues.slice(0, 3).forEach(msg => showAdminToast(msg, 'warning'));
+                if (issues.length > 3) {
+                    showAdminToast(`Dan ${issues.length - 3} file lainnya dilewati.`, 'warning');
+                }
+            }
+            renderAllFileManagerUI();
+        }
+
+        // ---------- Komunikasi Backend GAS + Firebase ID Token ----------
+        async function getAdminIdToken() {
+            const user = auth.currentUser;
+            if (!user) throw new Error('Sesi login admin berakhir. Silakan login ulang.');
+            return await user.getIdToken(false);
+        }
+
+        function readFileAsBase64(file, onProgress) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onprogress = (ev) => {
+                    if (ev.lengthComputable && typeof onProgress === 'function') {
+                        onProgress(ev.loaded / ev.total);
+                    }
+                };
+                reader.onload = () => {
+                    const str = String(reader.result || '');
+                    const comma = str.indexOf(',');
+                    resolve(comma !== -1 ? str.substring(comma + 1) : str);
+                };
+                reader.onerror = () => reject(new Error('Gagal membaca file dari perangkat.'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function postGasWithProgress(payload, onUploadProgress) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', GAS_UPLOAD_URL, true);
+                xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+                xhr.timeout = 180000;
+
+                if (xhr.upload && typeof onUploadProgress === 'function') {
+                    xhr.upload.onprogress = (ev) => {
+                        if (ev.lengthComputable) {
+                            onUploadProgress(ev.loaded / ev.total);
+                        }
+                    };
+                }
+
+                xhr.onload = () => {
+                    if (xhr.status < 200 || xhr.status >= 300) {
+                        reject(new Error(`Server Drive merespons HTTP ${xhr.status}.`));
+                        return;
+                    }
+                    try {
+                        const json = JSON.parse(xhr.responseText);
+                        resolve(json);
+                    } catch (_) {
+                        reject(new Error('Respon server Drive tidak valid. Pastikan Code.gs sudah di-deploy versi terbaru (Anyone).'));
+                    }
+                };
+                xhr.onerror = () => reject(new Error('Koneksi jaringan gagal saat menghubungi Google Drive.'));
+                xhr.ontimeout = () => reject(new Error('Upload timeout (file terlalu besar atau koneksi lambat).'));
+                xhr.send(JSON.stringify(payload));
+            });
+        }
+
+        async function uploadSingleFileToDrive(fileObj, invoiceId, { isRevision = false, onProgress } = {}) {
+            if (onProgress) onProgress(2, 'reading');
+            const base64Data = await readFileAsBase64(fileObj, (ratio) => {
+                if (onProgress) onProgress(Math.round(ratio * 15), 'reading');
+            });
+
+            const idToken = await getAdminIdToken();
+            if (onProgress) onProgress(18, 'uploading');
+
+            const result = await postGasWithProgress({
+                action: 'upload',
+                invoice: invoiceId,
+                filename: fileObj.name,
+                mimeType: fileObj.type || 'application/octet-stream',
+                base64: base64Data,
+                isRevision: isRevision,
+                idToken: idToken
+            }, (ratio) => {
+                const pct = 18 + Math.round(ratio * 67);
+                if (onProgress) onProgress(Math.min(85, pct), 'uploading');
+            });
+
+            if (!result || result.status !== 'success' || !result.url) {
+                throw new Error((result && result.message) ? result.message : 'Upload ke Drive gagal.');
+            }
+
+            if (onProgress) onProgress(92, 'saving');
+
+            const cleanUrl = sanitizeHttpUrl(result.url);
+            if (!cleanUrl) throw new Error('URL hasil upload tidak valid.');
+
+            return {
+                id: String(result.fileId || `drv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`),
+                fileId: String(result.fileId || extractAnyDriveId(cleanUrl) || ''),
+                name: String(result.name || fileObj.name).trim(),
+                originalName: String(result.originalName || fileObj.name).trim(),
+                url: cleanUrl,
+                downloadUrl: sanitizeHttpUrl(result.downloadUrl || ''),
+                mimeType: String(result.mimeType || fileObj.type || '').trim(),
+                ext: getFileExtension(result.name || fileObj.name),
+                size: Number(result.size) || fileObj.size || 0,
+                source: 'drive',
+                uploadedAt: new Date().toISOString(),
+                folderId: String(result.folderId || ''),
+                folderUrl: sanitizeHttpUrl(result.folderUrl || ''),
+                invoiceId: invoiceId
+            };
+        }
+
+        async function deleteDriveFileOnServer(fileId, invoiceId) {
+            const idToken = await getAdminIdToken();
+            return await postGasWithProgress({
+                action: 'delete',
+                fileId: fileId,
+                invoice: invoiceId,
+                idToken: idToken
+            });
+        }
+
+        // ---------- Persistensi Firestore Transaksional (Anti-Timpa) ----------
+        async function persistAppendFileToOrder(invoiceId, newFileObj) {
+            const orderRef = doc(db, "orders", invoiceId);
+            let persistedFiles = [];
+            let committedToDb = false;
+
+            await runTransaction(db, async (tx) => {
+                const snap = await tx.get(orderRef);
+                if (!snap.exists()) {
+                    return; // Order baru belum disimpan — simpan di state lokal dulu
+                }
+                const data = snap.data();
+                const existingFiles = getOrderFiles({ id: invoiceId, ...data });
+                if (existingFiles.length >= MAX_FILES_PER_INVOICE) {
+                    throw new Error(`Database ${invoiceId} sudah penuh (${MAX_FILES_PER_INVOICE}/${MAX_FILES_PER_INVOICE} file).`);
+                }
+                persistedFiles = [...existingFiles, newFileObj];
+                const primary = persistedFiles[0];
+                tx.update(orderRef, {
+                    files: persistedFiles,
+                    folderId: newFileObj.folderId || data.folderId || '',
+                    folderUrl: newFileObj.folderUrl || data.folderUrl || '',
+                    fileUrl: primary.url,
+                    fileName: primary.name,
+                    fileMimeType: primary.mimeType || '',
+                    updatedAt: new Date()
+                });
+                committedToDb = true;
+            });
+
+            if (committedToDb) {
+                currentInvoiceFiles = persistedFiles;
+                unsavedFilesDirty = false;
+            } else {
+                currentInvoiceFiles = [...currentInvoiceFiles, newFileObj].slice(0, MAX_FILES_PER_INVOICE);
+                unsavedFilesDirty = true;
+            }
+            if (newFileObj.folderId) currentFolderId = newFileObj.folderId;
+            if (newFileObj.folderUrl) currentFolderUrl = newFileObj.folderUrl;
+            activeEditorInvoice = invoiceId;
+            syncHiddenLegacyFileInputs();
+            return committedToDb;
+        }
+
+        async function persistReplaceFileInOrder(invoiceId, oldFileObj, newFileObj) {
+            const orderRef = doc(db, "orders", invoiceId);
+            let persistedFiles = [];
+            let committedToDb = false;
+
+            await runTransaction(db, async (tx) => {
+                const snap = await tx.get(orderRef);
+                if (!snap.exists()) return;
+                const data = snap.data();
+                const existingFiles = getOrderFiles({ id: invoiceId, ...data });
+                const idx = existingFiles.findIndex(f => f.id === oldFileObj.id || (oldFileObj.fileId && f.fileId === oldFileObj.fileId) || f.url === oldFileObj.url);
+                if (idx === -1) {
+                    if (existingFiles.length >= MAX_FILES_PER_INVOICE) {
+                        throw new Error('File lama tidak ditemukan di database dan kuota sudah penuh.');
+                    }
+                    persistedFiles = [...existingFiles, newFileObj];
+                } else {
+                    persistedFiles = existingFiles.slice();
+                    persistedFiles[idx] = newFileObj;
+                }
+                const primary = persistedFiles[0];
+                tx.update(orderRef, {
+                    files: persistedFiles,
+                    folderId: newFileObj.folderId || data.folderId || '',
+                    folderUrl: newFileObj.folderUrl || data.folderUrl || '',
+                    fileUrl: primary ? primary.url : '',
+                    fileName: primary ? primary.name : '',
+                    fileMimeType: primary ? (primary.mimeType || '') : '',
+                    updatedAt: new Date()
+                });
+                committedToDb = true;
+            });
+
+            if (committedToDb) {
+                currentInvoiceFiles = persistedFiles;
+                unsavedFilesDirty = false;
+            } else {
+                const idx = currentInvoiceFiles.findIndex(f => f.id === oldFileObj.id);
+                if (idx !== -1) {
+                    currentInvoiceFiles[idx] = newFileObj;
+                } else {
+                    currentInvoiceFiles.push(newFileObj);
+                }
+                unsavedFilesDirty = true;
+            }
+            if (newFileObj.folderId) currentFolderId = newFileObj.folderId;
+            if (newFileObj.folderUrl) currentFolderUrl = newFileObj.folderUrl;
+            activeEditorInvoice = invoiceId;
+            syncHiddenLegacyFileInputs();
+            return committedToDb;
+        }
+
+        async function persistRemoveFileFromOrder(invoiceId, targetFileObj) {
+            const orderRef = doc(db, "orders", invoiceId);
+            let persistedFiles = [];
+            let committedToDb = false;
+
+            await runTransaction(db, async (tx) => {
+                const snap = await tx.get(orderRef);
+                if (!snap.exists()) return;
+                const data = snap.data();
+                const existingFiles = getOrderFiles({ id: invoiceId, ...data });
+                persistedFiles = existingFiles.filter(f =>
+                    !(f.id === targetFileObj.id || (targetFileObj.fileId && f.fileId && f.fileId === targetFileObj.fileId))
+                );
+                const primary = persistedFiles[0] || null;
+                tx.update(orderRef, {
+                    files: persistedFiles,
+                    fileUrl: primary ? primary.url : '',
+                    fileName: primary ? primary.name : '',
+                    fileMimeType: primary ? (primary.mimeType || '') : '',
+                    updatedAt: new Date()
+                });
+                committedToDb = true;
+            });
+
+            if (committedToDb) {
+                currentInvoiceFiles = persistedFiles;
+                unsavedFilesDirty = false;
+            } else {
+                currentInvoiceFiles = currentInvoiceFiles.filter(f => f.id !== targetFileObj.id);
+                unsavedFilesDirty = currentInvoiceFiles.length > 0;
+            }
+            syncHiddenLegacyFileInputs();
+            return committedToDb;
+        }
+
+        // ---------- Aksi Upload Batch Berurutan (Aman Jika Sebagian Gagal) ----------
+        async function processPendingUploads() {
+            if (isUploadingFiles || replacingFileId) return;
+
+            const rawInv = document.getElementById('adminInv').value;
+            const invoiceId = sanitizeInvoiceId(rawInv);
+            if (!invoiceId) {
+                showAdminToast('Isi atau klik "Generate" Nomor Invoice terlebih dahulu agar folder Google Drive sesuai invoice!', 'warning');
+                document.getElementById('adminInv').focus();
+                return;
+            }
+            document.getElementById('adminInv').value = invoiceId;
+
+            if (activeEditorInvoice && activeEditorInvoice !== invoiceId && currentInvoiceFiles.length > 0 && unsavedFilesDirty) {
+                showAdminToast(`Terdapat file belum tersimpan milik ${activeEditorInvoice}. Simpan dulu sebelum upload ke ${invoiceId}.`, 'warning');
+                return;
+            }
+
+            const existingOrder = allOrdersData.find(o => o.id === invoiceId);
+            if (existingOrder && activeEditorInvoice !== invoiceId) {
+                currentInvoiceFiles = getOrderFiles(existingOrder);
+                currentFolderId = existingOrder.folderId || '';
+                currentFolderUrl = sanitizeHttpUrl(existingOrder.folderUrl || '');
+                activeEditorInvoice = invoiceId;
+            }
+
+            const queueToUpload = pendingFiles.filter(item => item.status === 'ready' || item.status === 'error');
+            if (queueToUpload.length === 0) return;
+
+            if (currentInvoiceFiles.length + queueToUpload.length > MAX_FILES_PER_INVOICE) {
+                showAdminToast(`Total file melebihi batas maksimal ${MAX_FILES_PER_INVOICE} file untuk ${invoiceId}.`, 'error');
+                return;
+            }
+
+            isUploadingFiles = true;
+            const batchWrap = document.getElementById('batchProgressWrap');
+            const batchBar = document.getElementById('batchProgressBar');
+            const batchText = document.getElementById('batchProgressText');
+            const batchPct = document.getElementById('batchProgressPercent');
+            if (batchWrap) batchWrap.classList.remove('hidden');
+
+            let successCount = 0;
+            let failCount = 0;
+            let anyNewUnsaved = false;
+
+            const updateBatch = (doneFloat, total, label) => {
+                const pct = total > 0 ? Math.min(100, Math.round((doneFloat / total) * 100)) : 0;
+                if (batchBar) batchBar.style.width = `${pct}%`;
+                if (batchPct) batchPct.textContent = `${pct}%`;
+                if (batchText) batchText.textContent = label;
+            };
+
+            try {
+                for (let i = 0; i < queueToUpload.length; i++) {
+                    const item = queueToUpload[i];
+                    if (currentInvoiceFiles.length >= MAX_FILES_PER_INVOICE) {
+                        item.status = 'error';
+                        item.progress = 0;
+                        item.message = `Dilewati: batas maksimal ${MAX_FILES_PER_INVOICE} file sudah tercapai.`;
+                        failCount++;
+                        renderAllFileManagerUI();
+                        continue;
+                    }
+
+                    item.status = 'reading';
+                    item.progress = 2;
+                    item.message = '';
+                    updateBatch(i, queueToUpload.length, `File ${i + 1}/${queueToUpload.length}: ${item.name}`);
+                    renderAllFileManagerUI();
+
+                    try {
+                        const uploadedObj = await uploadSingleFileToDrive(item.file, invoiceId, {
+                            isRevision: false,
+                            onProgress: (pct, status) => {
+                                item.progress = pct;
+                                item.status = status;
+                                updateBatch(i + (pct / 100), queueToUpload.length, `File ${i + 1}/${queueToUpload.length}: ${item.name}`);
+                                renderPendingFilesUI();
+                            }
+                        });
+
+                        item.status = 'saving';
+                        item.progress = 95;
+                        renderPendingFilesUI();
+
+                        let committedToDb = false;
+                        try {
+                            committedToDb = await persistAppendFileToOrder(invoiceId, uploadedObj);
+                        } catch (dbErr) {
+                            // Jangan buang file Drive yang sudah berhasil; simpan link ke antrean error agar jelas
+                            if (uploadedObj.fileId) {
+                                item.message = `File sudah masuk Drive, namun gagal simpan ke DB (${dbErr.message}). Cek folder ${invoiceId}.`;
+                            }
+                            throw dbErr;
+                        }
+
+                        if (!committedToDb) anyNewUnsaved = true;
+                        item.status = 'success';
+                        item.progress = 100;
+                        successCount++;
+                        renderAllFileManagerUI();
+                    } catch (err) {
+                        item.status = 'error';
+                        item.message = item.message || (err && err.message ? err.message : 'Upload gagal.');
+                        failCount++;
+                        renderAllFileManagerUI();
+                    }
+                }
+
+                updateBatch(queueToUpload.length, queueToUpload.length, `Selesai: ${successCount} berhasil, ${failCount} gagal`);
+
+                // Hapus otomatis item yang sukses agar antrean tetap rapi (item gagal tetap ada untuk retry)
+                pendingFiles = pendingFiles.filter(f => f.status !== 'success');
+
+                if (successCount > 0 && failCount === 0) {
+                    const note = anyNewUnsaved ? ' Klik "Simpan Data Real-Time" untuk membuat invoice.' : '';
+                    showAdminToast(`${successCount} file berhasil diunggah ke folder ${invoiceId}!${note}`, 'success');
+                } else if (successCount > 0 && failCount > 0) {
+                    showAdminToast(`${successCount} file berhasil, ${failCount} file gagal. File yang sudah berhasil tetap aman tersimpan.`, 'warning');
+                } else if (failCount > 0) {
+                    showAdminToast(`Gagal mengunggah ${failCount} file. Periksa pesan error di masing-masing file.`, 'error');
+                }
+            } finally {
+                isUploadingFiles = false;
+                if (batchWrap && failCount === 0) {
+                    setTimeout(() => batchWrap.classList.add('hidden'), 1800);
+                }
+                renderAllFileManagerUI();
+            }
+        }
+
+        // ---------- Aksi Revisi / Ganti File ----------
+        async function handleReplaceSelectedFile(newFile) {
+            const targetId = replacingFileId;
+            if (!targetId || !newFile) {
+                replacingFileId = null;
+                return;
+            }
+
+            const oldFile = currentInvoiceFiles.find(f => f.id === targetId);
+            const invoiceId = sanitizeInvoiceId(document.getElementById('adminInv').value);
+            if (!oldFile || !invoiceId) {
+                replacingFileId = null;
+                renderAllFileManagerUI();
+                return;
+            }
+
+            const errMsg = validateFileBeforeUpload(newFile);
+            if (errMsg) {
+                showAdminToast(errMsg, 'error');
+                replacingFileId = null;
+                renderAllFileManagerUI();
+                return;
+            }
+
+            replaceProgressMap[targetId] = { progress: 5, status: 'reading', message: 'Membaca file revisi...' };
+            renderAllFileManagerUI();
+
+            try {
+                const newFileObj = await uploadSingleFileToDrive(newFile, invoiceId, {
+                    isRevision: true,
+                    onProgress: (pct, status) => {
+                        const label = status === 'reading'
+                            ? 'Membaca revisi...'
+                            : status === 'uploading'
+                                ? 'Mengunggah revisi...'
+                                : 'Menyimpan revisi...';
+                        replaceProgressMap[targetId] = { progress: pct, status, message: label };
+                        renderUploadedFilesUI();
+                    }
+                });
+
+                replaceProgressMap[targetId] = { progress: 96, status: 'saving', message: 'Memperbarui database...' };
+                renderUploadedFilesUI();
+
+                const committedToDb = await persistReplaceFileInOrder(invoiceId, oldFile, newFileObj);
+
+                // Hapus file lama di Drive ke Trash HANYA setelah file revisi sukses disimpan
+                if (oldFile.source === 'drive' && oldFile.fileId && oldFile.fileId !== newFileObj.fileId) {
+                    deleteDriveFileOnServer(oldFile.fileId, invoiceId).catch(cleanErr => {
+                        console.warn('Pembersihan file lama di Drive gagal:', cleanErr);
+                        showAdminToast('File revisi aktif, namun file lama belum dipindahkan ke Trash Drive.', 'warning');
                     });
+                }
 
-                    const result = await response.json();
-                    
-                    if (result.status === 'success' && result.url) {
-                        // Simpan link sumber agar customer bisa memilih format ekspor yang tersedia.
-                        const sourceUrl = result.url;
-                        linkInput.value = sourceUrl;
-                        document.getElementById('adminFileName').value = file.name;
-                        document.getElementById('adminFileMimeType').value = file.type || '';
+                delete replaceProgressMap[targetId];
+                replacingFileId = null;
+                const extraNote = committedToDb ? '' : ' Klik "Simpan Data Real-Time" untuk menyimpan invoice.';
+                showAdminToast(`File "${oldFile.name}" berhasil diganti dengan "${newFileObj.name}".${extraNote}`, 'success');
+            } catch (err) {
+                replaceProgressMap[targetId] = { progress: 100, status: 'error', message: err.message || 'Gagal mengganti file.' };
+                showAdminToast(`Gagal mengganti file: ${err.message || 'Terjadi kesalahan.'} File lama tetap aman.`, 'error');
+                setTimeout(() => {
+                    delete replaceProgressMap[targetId];
+                    replacingFileId = null;
+                    renderAllFileManagerUI();
+                }, 4000);
+            } finally {
+                if (replaceProgressMap[targetId]?.status !== 'error') {
+                    replacingFileId = null;
+                }
+                const repInput = document.getElementById('adminReplaceFileInput');
+                if (repInput) repInput.value = '';
+                renderAllFileManagerUI();
+            }
+        }
 
-                        const inv = document.getElementById('adminInv').value.trim().toUpperCase();
-                        const existingOrder = allOrdersData.find(d => d.id === inv);
+        // ---------- Aksi Hapus File ----------
+        async function handleDeleteUploadedFile(fileRecordId) {
+            if (isUploadingFiles || replacingFileId) return;
+            const target = currentInvoiceFiles.find(f => f.id === fileRecordId);
+            if (!target) return;
 
-                        if (inv && existingOrder) {
-                            await updateDoc(doc(db, "orders", inv), {
-                                fileUrl: sourceUrl,
-                                fileName: file.name,
-                                fileMimeType: file.type || '',
-                                updatedAt: new Date()
-                            });
-                            alert("Sukses! Link terisi & otomatis muncul di tabel " + inv + ".");
+            const invoiceId = sanitizeInvoiceId(document.getElementById('adminInv').value || activeEditorInvoice);
+            const isDriveManaged = target.source === 'drive' && Boolean(target.fileId);
+            const confirmMsg = isDriveManaged
+                ? `Hapus file "${target.name}" dari invoice ${invoiceId || ''}?\n\nFile juga akan dipindahkan ke Trash Google Drive.`
+                : `Lepas tautan file "${target.name}" dari invoice ${invoiceId || ''}?`;
+
+            if (!confirm(confirmMsg)) return;
+
+            try {
+                let driveNote = '';
+                if (isDriveManaged && invoiceId) {
+                    const res = await deleteDriveFileOnServer(target.fileId, invoiceId);
+                    if (!res || res.status !== 'success') {
+                        const msg = (res && res.message) ? res.message : 'Gagal menghapus file di Google Drive.';
+                        const allowLinkOnly = /tidak ditemukan|not found|no item|tidak berada di dalam folder/i.test(msg);
+                        if (allowLinkOnly) {
+                            if (!confirm(`${msg}\n\nTetap lepas tautan file ini dari invoice di database?`)) return;
+                            driveNote = ' (tautan dilepas dari database)';
                         } else {
-                            alert("File terupload & link sudah terisi otomatis! Klik 'Simpan Data Real-Time' untuk menyimpan order baru.");
+                            throw new Error(msg);
                         }
                     } else {
-                        alert("Gagal upload: " + (result.message || "Respon tidak valid"));
+                        driveNote = ' (dipindahkan ke Trash Drive)';
                     }
-                } catch (error) {
-                    alert("Terjadi kesalahan sistem saat upload. Pastikan deployment GAS sudah versi terbaru.");
-                    console.error(error);
-                } finally {
-                    btnUpload.innerHTML = originalText;
-                    btnUpload.disabled = false;
-                    fileInput.value = "";
                 }
+
+                if (invoiceId) {
+                    await persistRemoveFileFromOrder(invoiceId, target);
+                } else {
+                    currentInvoiceFiles = currentInvoiceFiles.filter(f => f.id !== target.id);
+                    syncHiddenLegacyFileInputs();
+                }
+
+                showAdminToast(`File "${target.name}" berhasil dihapus${driveNote}.`, 'success');
+            } catch (err) {
+                console.error(err);
+                showAdminToast(`Gagal menghapus file: ${err.message || 'Coba lagi.'}`, 'error');
+            } finally {
+                renderAllFileManagerUI();
+            }
+        }
+
+        // ---------- Aksi Tambah Link Drive Manual (Untuk File > 20 MB) ----------
+        async function handleAddManualFileLink() {
+            if (isUploadingFiles || replacingFileId) return;
+            const rawInv = document.getElementById('adminInv').value;
+            const invoiceId = sanitizeInvoiceId(rawInv);
+            if (!invoiceId) {
+                showAdminToast('Isi Nomor Invoice dulu sebelum menambah link file.', 'warning');
+                return;
+            }
+            if (currentInvoiceFiles.length >= MAX_FILES_PER_INVOICE) {
+                showAdminToast(`Batas maksimal ${MAX_FILES_PER_INVOICE} file per invoice sudah tercapai.`, 'error');
+                return;
+            }
+
+            const rawName = (document.getElementById('adminManualFileName')?.value || '').trim();
+            const rawUrl = (document.getElementById('adminManualFileUrl')?.value || '').trim();
+            const cleanUrl = sanitizeHttpUrl(rawUrl);
+
+            if (!cleanUrl) {
+                showAdminToast('Masukkan URL Google Drive / tautan http(s) yang valid.', 'warning');
+                return;
+            }
+            if (currentInvoiceFiles.some(f => f.url === cleanUrl)) {
+                showAdminToast('Link file tersebut sudah ada di invoice ini.', 'warning');
+                return;
+            }
+
+            const name = rawName || deriveNameFromUrl(cleanUrl);
+            const manualObj = {
+                id: `man_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                fileId: extractAnyDriveId(cleanUrl) || '',
+                name: name,
+                originalName: name,
+                url: cleanUrl,
+                downloadUrl: '',
+                mimeType: '',
+                ext: getFileExtension(name),
+                size: 0,
+                source: 'manual',
+                uploadedAt: new Date().toISOString(),
+                folderId: currentFolderId || '',
+                folderUrl: currentFolderUrl || '',
+                invoiceId: invoiceId
             };
-            reader.readAsDataURL(file);
-        });
+
+            try {
+                const committed = await persistAppendFileToOrder(invoiceId, manualObj);
+                document.getElementById('adminManualFileName').value = '';
+                document.getElementById('adminManualFileUrl').value = '';
+                showAdminToast(
+                    committed
+                        ? `Link "${name}" ditambahkan ke ${invoiceId}.`
+                        : `Link "${name}" ditambahkan. Klik "Simpan Data Real-Time".`,
+                    'success'
+                );
+            } catch (err) {
+                showAdminToast(`Gagal menambah link manual: ${err.message}`, 'error');
+            } finally {
+                renderAllFileManagerUI();
+            }
+        }
+
+        // ---------- Binding Event Listener Komponen Upload ----------
+        const fileInputEl = document.getElementById('adminUploadFile');
+        const replaceInputEl = document.getElementById('adminReplaceFileInput');
+        const dropZoneEl = document.getElementById('driveDropZone');
+        const btnChooseEl = document.getElementById('btnChooseFiles');
+        const btnClearPendingEl = document.getElementById('btnClearPending');
+        const btnUploadDriveEl = document.getElementById('btnUploadDrive');
+        const btnAddManualEl = document.getElementById('btnAddManualFile');
+        const btnResetFormEl = document.getElementById('btnResetAdminForm');
+        const adminInvInputEl = document.getElementById('adminInv');
+
+        if (btnChooseEl && fileInputEl) {
+            btnChooseEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!btnChooseEl.disabled) fileInputEl.click();
+            });
+        }
+        if (dropZoneEl && fileInputEl) {
+            dropZoneEl.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                if (isUploadingFiles || replacingFileId) return;
+                if (currentInvoiceFiles.length + pendingFiles.length >= MAX_FILES_PER_INVOICE) return;
+                fileInputEl.click();
+            });
+
+            ['dragenter', 'dragover'].forEach(evtName => {
+                dropZoneEl.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!isUploadingFiles && !replacingFileId) {
+                        dropZoneEl.classList.add('drive-dropzone-active');
+                    }
+                });
+            });
+            ['dragleave', 'drop'].forEach(evtName => {
+                dropZoneEl.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZoneEl.classList.remove('drive-dropzone-active');
+                });
+            });
+            dropZoneEl.addEventListener('drop', (e) => {
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    addFilesToPendingQueue(e.dataTransfer.files);
+                }
+            });
+        }
+
+        if (fileInputEl) {
+            fileInputEl.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    addFilesToPendingQueue(e.target.files);
+                }
+                e.target.value = '';
+            });
+        }
+
+        if (replaceInputEl) {
+            replaceInputEl.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (file) {
+                    handleReplaceSelectedFile(file);
+                } else {
+                    replacingFileId = null;
+                    renderAllFileManagerUI();
+                }
+            });
+        }
+
+        if (btnClearPendingEl) {
+            btnClearPendingEl.addEventListener('click', () => {
+                if (isUploadingFiles) return;
+                pendingFiles = [];
+                renderAllFileManagerUI();
+            });
+        }
+
+        if (btnUploadDriveEl) {
+            btnUploadDriveEl.addEventListener('click', processPendingUploads);
+        }
+
+        if (btnAddManualEl) {
+            btnAddManualEl.addEventListener('click', handleAddManualFileLink);
+        }
+
+        if (btnResetFormEl) {
+            btnResetFormEl.addEventListener('click', () => {
+                if (isUploadingFiles) {
+                    showAdminToast('Tunggu upload selesai dulu.', 'warning');
+                    return;
+                }
+                resetAdminFormAndFiles();
+                showAdminToast('Form direset untuk invoice baru.', 'info');
+            });
+        }
+
+        if (adminInvInputEl) {
+            adminInvInputEl.addEventListener('input', (e) => {
+                syncEditorFilesForInvoiceInput(e.target.value, { forceClearIfMissing: false });
+            });
+            adminInvInputEl.addEventListener('blur', (e) => {
+                syncEditorFilesForInvoiceInput(e.target.value, { forceClearIfMissing: false });
+            });
+        }
+
+        renderAllFileManagerUI();
     </script>
 
     <!-- MINPRES PWA: INSTALL PROMPT + SERVICE WORKER -->
