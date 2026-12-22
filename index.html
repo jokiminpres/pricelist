@@ -106,8 +106,6 @@
 #admin-dashboard .shadow-brutal { max-width: 100%; }
 #adminUploadedFilesList > div { min-width: 0; }
 #adminUploadedFilesList a { flex-shrink: 0; }
-#crmCustomerDetail { overflow-wrap: anywhere; }
-#crmCustomerDetail a { max-width: 100%; }
 #clientDownloadFiles { display: grid; gap: 10px; }
 .client-download-file { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border:2px solid #111; border-radius:12px; padding:12px; background:#fff; }
 .client-download-file .file-meta { min-width:0; flex:1 1 180px; overflow-wrap:anywhere; }
@@ -125,6 +123,63 @@
   #admin-dashboard #btnUploadDrive { padding:9px 10px; font-size:12px; }
   #admin-dashboard .sticky { position:static !important; }
   #admin-dashboard .shadow-brutal { box-shadow:3px 3px 0 #111 !important; }
+}
+</style>
+
+
+<style id="minpres-admin-layout-v3">
+/* Global admin containment */
+#admin-workspace { width:100%; max-width:100%; overflow-x:hidden; }
+#admin-dashboard { width:100%; min-width:0; overflow-x:hidden; }
+#admin-dashboard > nav { width:100%; min-width:0; flex-wrap:wrap; gap:12px; padding-left:clamp(12px,3vw,28px); padding-right:clamp(12px,3vw,28px); }
+#admin-dashboard > nav > div { min-width:0; }
+#admin-dashboard > nav button { flex:0 0 auto; }
+#admin-dashboard .max-w-7xl { width:100%; min-width:0; }
+#admin-dashboard .grid { min-width:0; }
+#admin-dashboard .grid > * { min-width:0; }
+#admin-dashboard form, #admin-dashboard section, #admin-dashboard .bg-white { min-width:0; }
+#admin-dashboard input, #admin-dashboard select, #admin-dashboard textarea { min-width:0; max-width:100%; }
+#admin-dashboard .overflow-x-auto { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+#admin-dashboard table { white-space:nowrap; }
+#admin-dashboard .shadow-brutal { max-width:100%; }
+#admin-dashboard canvas { max-width:100%; }
+#admin-dashboard .sticky { position:static !important; }
+#admin-dashboard #adminForm .flex { min-width:0; }
+#admin-dashboard #adminForm .flex > input { min-width:0; }
+#admin-dashboard #adminUploadFile { min-width:0; width:100%; }
+#admin-dashboard #adminUploadedFilesList > div { min-width:0; overflow-wrap:anywhere; }
+#admin-dashboard #adminUploadedFilesList span { min-width:0; overflow-wrap:anywhere; white-space:normal; }
+#admin-dashboard #adminUploadedFilesList a,
+#admin-dashboard #adminUploadedFilesList button { flex:0 0 auto; }
+@media (max-width: 1279px) {
+  #admin-dashboard .max-w-7xl { padding:16px !important; }
+  #admin-dashboard .grid.grid-cols-1.xl\:grid-cols-\[minmax\(320px\,0\.88fr\)_minmax\(0\,1\.42fr\)\] { grid-template-columns:minmax(0,1fr) !important; }
+}
+@media (max-width: 767px) {
+  #admin-dashboard > nav { position:sticky; top:0; z-index:50; padding:12px !important; }
+  #admin-dashboard > nav > div:first-child { font-size:15px; letter-spacing:.08em; }
+  #admin-dashboard > nav button { padding:8px 10px !important; font-size:12px !important; }
+  #admin-dashboard .max-w-7xl { padding:12px !important; gap:14px !important; }
+  #admin-dashboard .grid.grid-cols-1.md\:grid-cols-3 { grid-template-columns:minmax(0,1fr) !important; }
+  #admin-dashboard .grid.grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  #admin-dashboard .bg-white.p-5 { padding:14px !important; }
+  #admin-dashboard .bg-white.p-6 { padding:14px !important; }
+  #admin-dashboard h3 { font-size:16px; line-height:1.35; overflow-wrap:anywhere; }
+  #admin-dashboard label { line-height:1.35; }
+  #admin-dashboard input:not([type="checkbox"]):not([type="radio"]),
+  #admin-dashboard select, #admin-dashboard textarea { font-size:16px !important; }
+  #admin-dashboard #adminInv { width:100%; }
+  #admin-dashboard #btnGenerateInv { padding:8px 10px !important; font-size:12px; }
+  #admin-dashboard #adminForm .grid.grid-cols-2 { gap:8px !important; }
+  #admin-dashboard #adminForm .border-dashed > .flex { flex-direction:column; align-items:stretch; }
+  #admin-dashboard #btnUploadDrive { width:100%; justify-content:center; }
+  #admin-dashboard .overflow-x-auto table { min-width:760px; }
+  #admin-dashboard .shadow-brutal { box-shadow:3px 3px 0 #111 !important; }
+  #admin-dashboard #visitChart { height:180px !important; }
+}
+@media (min-width:768px) and (max-width:1279px) {
+  #admin-dashboard .max-w-7xl { padding:20px !important; }
+  #admin-dashboard .grid.grid-cols-1.md\:grid-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
 }
 </style>
 
@@ -1309,10 +1364,10 @@
                 </div>
                 
                 <!-- GRID FORM & DATABASE -->
-                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8 items-start">
+                <div class="grid grid-cols-1 xl:grid-cols-[minmax(320px,0.88fr)_minmax(0,1.42fr)] gap-5 lg:gap-7 items-start w-full min-w-0">
                     
                     <!-- Form Update/Tambah -->
-                    <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md border border-gray-200 min-w-0 w-full xl:col-span-1 xl:sticky xl:top-24 mb-2 xl:mb-0">
+                    <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md border border-gray-200 min-w-0 w-full xl:col-span-1 mb-2 xl:mb-0">
                         <h3 class="font-black text-lg mb-6 flex items-center gap-2 pb-3 border-b border-gray-100"><i class="fa-solid fa-pen-to-square text-brand-blue"></i> Buat / Update Data</h3>
                         <form id="adminForm" class="space-y-4">
                             <div>
@@ -1421,26 +1476,8 @@
                         </form>
                     </div>
 
-                    <!-- CUSTOMER INSIGHTS / CRM -->
-                    <section class="bg-white p-4 sm:p-5 md:p-6 rounded-2xl border-2 border-black shadow-brutal mb-6 min-w-0 w-full xl:col-span-2 overflow-hidden">
-                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
-                            <div><p class="text-xs font-black tracking-widest text-blue-600">CUSTOMER RELATIONSHIP MANAGEMENT</p><h2 class="text-2xl font-black">Customer Insights</h2><p class="text-sm text-gray-500">Ringkasan pelanggan dihitung dari invoice yang tersimpan.</p></div>
-                            <input id="crmSearch" type="search" placeholder="Cari nama / nomor WhatsApp..." class="w-full md:w-72 px-4 py-3 border-2 border-gray-300 rounded-xl font-bold">
-                        </div>
-                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-                            <div class="bg-slate-50 border rounded-xl p-4"><p class="text-xs text-gray-500 font-bold">Pelanggan unik</p><strong id="crmTotalCustomers" class="text-2xl">0</strong></div>
-                            <div class="bg-slate-50 border rounded-xl p-4"><p class="text-xs text-gray-500 font-bold">Repeat customer</p><strong id="crmRepeatCustomers" class="text-2xl">0</strong></div>
-                            <div class="bg-slate-50 border rounded-xl p-4"><p class="text-xs text-gray-500 font-bold">Pelanggan loyal (4+)</p><strong id="crmLoyalCustomers" class="text-2xl">0</strong></div>
-                            <div class="bg-slate-50 border rounded-xl p-4"><p class="text-xs text-gray-500 font-bold">Total order</p><strong id="crmTotalOrders" class="text-2xl">0</strong></div>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left min-w-[760px]"><thead><tr class="bg-gray-100 text-xs"><th class="p-3">PELANGGAN</th><th class="p-3">WHATSAPP</th><th class="p-3">ORDER</th><th class="p-3">TOTAL NILAI ORDER</th><th class="p-3">ORDER TERAKHIR</th><th class="p-3">KATEGORI</th><th class="p-3">AKSI</th></tr></thead><tbody id="crmCustomerTable" class="divide-y text-sm"><tr><td colspan="7" class="p-4 text-center text-gray-400">Belum ada data pelanggan.</td></tr></tbody></table>
-                        </div>
-                        <div id="crmCustomerDetail" class="hidden mt-5 border-2 border-blue-100 bg-blue-50 rounded-xl p-4"></div>
-                    </section>
-
                     <!-- Database List -->
-                    <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md border border-gray-200 min-w-0 w-full xl:col-span-2 overflow-hidden flex flex-col">
+                    <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md border border-gray-200 min-w-0 w-full xl:col-span-1 overflow-hidden flex flex-col min-w-0">
                         
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-gray-100">
                             <h3 class="font-black text-lg flex items-center gap-2"><i class="fa-solid fa-server text-brand-pink"></i> Database Progres Klien</h3>
@@ -2572,38 +2609,7 @@
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
-        function renderCustomerInsights() {
-            const map = new Map();
-            allOrdersData.forEach(o => {
-                const phone = normalizePhone(o.wa);
-                const key = phone || ('name:' + String(o.name || '').trim().toLowerCase());
-                if (!key) return;
-                if (!map.has(key)) map.set(key,{name:o.name||'Pelanggan',wa:o.wa||'',phone,orders:[],total:0,last:''});
-                const c = map.get(key); c.orders.push(o); c.total += Number(o.price)||0;
-                const date = o.updatedAt?.toDate ? o.updatedAt.toDate() : (o.createdAt?.toDate ? o.createdAt.toDate() : (o.updatedAt ? new Date(o.updatedAt) : null));
-                if (date && !isNaN(date) && (!c.last || date > c.last)) c.last=date;
-            });
-            const customers = [...map.values()].sort((a,b)=>b.orders.length-a.orders.length || b.total-a.total);
-            document.getElementById('crmTotalCustomers').textContent = customers.length;
-            document.getElementById('crmRepeatCustomers').textContent = customers.filter(c=>c.orders.length>1).length;
-            document.getElementById('crmLoyalCustomers').textContent = customers.filter(c=>c.orders.length>=4).length;
-            document.getElementById('crmTotalOrders').textContent = allOrdersData.length;
-            const q = (document.getElementById('crmSearch')?.value || '').toLowerCase().trim();
-            const rows = customers.filter(c => c.name.toLowerCase().includes(q) || c.wa.toLowerCase().includes(q) || c.phone.includes(normalizePhone(q)));
-            const tbody = document.getElementById('crmCustomerTable');
-            tbody.innerHTML = rows.map((c,i) => {
-                const category = c.orders.length>=7 || c.total>=1000000 ? 'VIP' : c.orders.length>=4 ? 'LOYAL' : c.orders.length>1 ? 'RETURNING' : 'NEW';
-                const last = c.last ? c.last.toLocaleDateString('id-ID') : '-';
-                return `<tr><td class="p-3 font-bold">${escapeHtml(c.name)}</td><td class="p-3">${escapeHtml(c.wa||'-')}</td><td class="p-3">${c.orders.length}</td><td class="p-3">${formatRupiah(c.total)}</td><td class="p-3">${last}</td><td class="p-3"><span class="px-2 py-1 rounded bg-blue-100 text-blue-800 text-xs font-black">${category}</span></td><td class="p-3"><button data-customer="${i}" class="text-blue-700 underline font-bold">Detail</button></td></tr>`;
-            }).join('') || '<tr><td colspan="7" class="p-4 text-center text-gray-400">Pelanggan tidak ditemukan.</td></tr>';
-            tbody.querySelectorAll('[data-customer]').forEach(btn=>btn.addEventListener('click',()=>{
-                const c=rows[Number(btn.dataset.customer)]; const box=document.getElementById('crmCustomerDetail');
-                box.classList.remove('hidden');
-                box.innerHTML=`<div class="flex justify-between gap-3 flex-wrap"><div><h3 class="font-black text-lg">${escapeHtml(c.name)}</h3><p>${escapeHtml(c.wa)}</p><p class="text-sm mt-1">${c.orders.length} order · Total nilai order ${formatRupiah(c.total)}</p></div><a class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold h-fit" target="_blank" rel="noopener" href="https://wa.me/${normalizePhone(c.wa)}">Hubungi WhatsApp</a></div><div class="mt-3 space-y-2">${c.orders.map(o=>`<div class="bg-white border rounded-lg p-3 text-sm flex flex-wrap justify-between gap-2"><b>${escapeHtml(o.id)}</b><span>${escapeHtml(o.task||'-')}</span><span>${formatRupiah(o.price||0)}</span><span>Status ${Number(o.status)||1}</span></div>`).join('')}</div>`;
-            }));
-        }
         renderUploadedFiles();
-        document.getElementById('crmSearch')?.addEventListener('input',renderCustomerInsights);
         document.getElementById('phoneFilter')?.addEventListener('input',renderAdminTable);
 
         document.getElementById('adminForm').addEventListener('submit', async (e) => {
@@ -3158,7 +3164,6 @@
             doc.text(`Total Sisa Piutang: Rp ${totalSisa.toLocaleString('id-ID')}`, 14, finalY + 12);
 
             doc.save(`Laporan_Keuangan_Minpres_${new Date().toISOString().slice(0,10)}.pdf`);
-            renderCustomerInsights();
         }
 
         // ==========================================
