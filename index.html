@@ -2751,6 +2751,9 @@
                     allOrdersData.push({ id: docSnap.id, ...docSnap.data() });
                 });
                 renderAdminTable();
+            }, (error) => {
+                console.error('Realtime database listener error:', error);
+                alert('Gagal membaca database Minpres. Periksa koneksi atau izin Firestore: ' + (error?.message || 'Unknown error'));
             });
         }
 
@@ -3067,8 +3070,68 @@
 
                 document.querySelectorAll('.btn-delete').forEach(btn => {
                     btn.addEventListener('click', async (e) => {
-                        const id = e.currentTarget.getAttribute('data-id');
-                        if(confirm(`Yakin ingin menghapus data progres ${id}?`)) { await deleteDoc(doc(db, "orders", id)); }
+                        const button = e.currentTarget;
+                        const id = String(button.getAttribute('data-id') || '').trim();
+
+                        if (!id) {
+                            alert('Nomor invoice tidak valid. Data tidak dihapus.');
+                            return;
+                        }
+
+                        const confirmed = confirm(
+                            `HAPUS DATA PERCOBAAN?\\n\\nInvoice: ${id}\\n\\nData akan dihapus permanen dari database Minpres dan tidak akan muncul kembali setelah refresh. Tindakan ini tidak dapat dibatalkan.`
+                        );
+                        if (!confirmed) return;
+
+                        const originalHTML = button.innerHTML;
+                        button.disabled = true;
+                        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+                        button.classList.add('opacity-60', 'cursor-wait');
+
+                        try {
+                            const orderRef = doc(db, 'orders', id);
+                            const beforeDelete = await getDoc(orderRef);
+
+                            if (!beforeDelete.exists()) {
+                                // Snapshot may already have removed it; refresh the local view.
+                                allOrdersData = allOrdersData.filter(item => item.id !== id);
+                                renderAdminTable();
+                                alert(`Invoice ${id} sudah tidak ada di database.`);
+                                return;
+                            }
+
+                            await deleteDoc(orderRef);
+
+                            // Verify the server-side document state rather than assuming success.
+                            const afterDelete = await getDoc(orderRef);
+                            if (afterDelete.exists()) {
+                                throw new Error('Dokumen masih ditemukan setelah perintah hapus. Periksa Firebase Rules dan koneksi.');
+                            }
+
+                            allOrdersData = allOrdersData.filter(item => item.id !== id);
+                            renderAdminTable();
+                            alert(`Berhasil menghapus invoice ${id} dari database. Data tidak akan kembali saat halaman di-refresh.`);
+                        } catch (error) {
+                            console.error('Gagal menghapus invoice:', id, error);
+                            const code = error?.code || '';
+                            let message = error?.message || 'Kesalahan tidak diketahui.';
+
+                            if (code === 'permission-denied') {
+                                message = 'Firebase menolak penghapusan (permission-denied). Periksa Firestore Security Rules agar akun admin yang login memiliki izin delete pada koleksi orders.';
+                            } else if (code === 'unavailable' || code === 'network-request-failed') {
+                                message = 'Koneksi ke Firebase sedang bermasalah. Data belum dipastikan terhapus. Periksa internet lalu coba lagi.';
+                            }
+
+                            alert(`Gagal menghapus invoice ${id}.\\n\\n${message}\\n\\nData di database tidak diubah oleh tampilan lokal.`);
+                        } finally {
+                            // Button may have been removed by the realtime snapshot.
+                            const stillInDOM = document.querySelector(`.btn-delete[data-id="${CSS.escape(id)}"]`);
+                            if (stillInDOM) {
+                                stillInDOM.disabled = false;
+                                stillInDOM.innerHTML = originalHTML;
+                                stillInDOM.classList.remove('opacity-60', 'cursor-wait');
+                            }
+                        }
                     });
                 });
             }
