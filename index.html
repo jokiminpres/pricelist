@@ -11,15 +11,19 @@
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
     <link rel="dns-prefetch" href="//www.googleapis.com">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js" crossorigin>
 
     <!-- Google Fonts: Space Grotesk -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- AOS Animation CSS -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
 
     <!-- Tailwind CSS -->
-        <script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
         tailwind.config = {
             theme: {
                 extend: {
@@ -50,11 +54,17 @@
             }
         }
     </script>
-    <script src="https://cdn.tailwindcss.com" defer></script>
 
     <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Chart.js untuk Grafik Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- SheetJS (XLSX) & jsPDF untuk Export Laporan -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
 
     <style>
         body { background-color: #fdfbf7; background-image: radial-gradient(#000000 1px, transparent 1px); background-size: 24px 24px; }
@@ -170,24 +180,6 @@
 @media (min-width:768px) and (max-width:1279px) {
   #admin-dashboard .max-w-7xl { padding:20px !important; }
   #admin-dashboard .grid.grid-cols-1.md\:grid-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
-}
-</style>
-
-
-<style id="minpres-low-end-performance">
-html { -webkit-text-size-adjust: 100%; }
-body { text-rendering: optimizeSpeed; }
-img, video, iframe { max-width: 100%; }
-button, input, select, textarea { touch-action: manipulation; }
-@media (max-width: 768px) {
-  body { background-image: none !important; }
-  .marquee-content { animation-duration: 28s !important; }
-  .shadow-brutal, .shadow-brutal-sm, .shadow-brutal-hover { box-shadow: 3px 3px 0 #000 !important; }
-  [class*="hover:-translate"], [class*="transition-all"] { transition-duration: .12s !important; }
-  .animate-pulse, .animate-pulse-fast, .animate-bounce, .animate-float { animation-duration: 2.5s !important; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 </style>
 
@@ -1546,6 +1538,12 @@ button, input, select, textarea { touch-action: manipulation; }
         </div>
     </div>
 
+    <!-- Scripts Khusus UI (AOS) -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        AOS.init({ once: true, offset: 50, duration: 600, easing: 'ease-out-cubic' });
+    </script>
+
     <!-- LOGIKA UI (SEARCH, FAQ DROPDOWN, WA, ULASAN) -->
     <script>
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby1FaPkk2V-NkJw2Qbx3GYYgaAgjFhOR-EHYPp_gAW-H1JQYhtxjkf-kSwZlflnLelC1w/exec"; 
@@ -2537,42 +2535,6 @@ button, input, select, textarea { touch-action: manipulation; }
         });
         document.getElementById('btnLogout').addEventListener('click', () => signOut(auth));
 
-
-        // Heavy libraries are downloaded only when the related admin feature is used.
-        const minpresScriptPromises = new Map();
-        function loadMinpresScript(src) {
-            if (minpresScriptPromises.has(src)) return minpresScriptPromises.get(src);
-            const promise = new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = src;
-                script.async = true;
-                script.onload = resolve;
-                script.onerror = () => {
-                    minpresScriptPromises.delete(src);
-                    reject(new Error('Gagal memuat library: ' + src));
-                };
-                document.head.appendChild(script);
-            });
-            minpresScriptPromises.set(src, promise);
-            return promise;
-        }
-        async function ensureChartLibrary() {
-            if (window.Chart) return;
-            await loadMinpresScript('https://cdn.jsdelivr.net/npm/chart.js');
-        }
-        async function ensureExcelLibrary() {
-            if (window.XLSX) return;
-            await loadMinpresScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
-        }
-        async function ensurePdfLibraries() {
-            if (!window.jspdf) {
-                await loadMinpresScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-            }
-            if (!window.jspdf?.jsPDF?.API?.autoTable) {
-                await loadMinpresScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js');
-            }
-        }
-
         onAuthStateChanged(auth, (user) => {
             if (user && window.location.hash === '#admin') {
                 document.getElementById('admin-login').classList.add('hidden');
@@ -2589,7 +2551,6 @@ button, input, select, textarea { touch-action: manipulation; }
 
         let visitChartInstance = null;
         async function renderAnalyticsChart() {
-            try { await ensureChartLibrary(); } catch (error) { console.warn('Grafik tidak dimuat:', error); return; }
             const labels = [], promises = [];
             const now = new Date();
             const year = now.getFullYear();
@@ -2649,7 +2610,7 @@ button, input, select, textarea { touch-action: manipulation; }
             return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
         renderUploadedFiles();
-        document.getElementById('phoneFilter')?.addEventListener('input', scheduleAdminTableRender);
+        document.getElementById('phoneFilter')?.addEventListener('input',renderAdminTable);
 
         document.getElementById('adminForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -2796,12 +2757,7 @@ button, input, select, textarea { touch-action: manipulation; }
             });
         }
 
-        let adminTableRenderTimer = null;
-        function scheduleAdminTableRender() {
-            clearTimeout(adminTableRenderTimer);
-            adminTableRenderTimer = setTimeout(renderAdminTable, 180);
-        }
-        document.getElementById('searchFilter').addEventListener('input', scheduleAdminTableRender);
+        document.getElementById('searchFilter').addEventListener('input', renderAdminTable);
         document.getElementById('statusFilter').addEventListener('change', renderAdminTable);
 
         function renderAdminTable() {
@@ -3181,9 +3137,8 @@ button, input, select, textarea { touch-action: manipulation; }
             }
         }
 
-        window.exportToExcel = async function() {
+        window.exportToExcel = function() {
             if(allOrdersData.length === 0) { alert("Data kosong!"); return; }
-            try { await ensureExcelLibrary(); } catch (error) { alert('Library Excel gagal dimuat. Periksa koneksi internet lalu coba lagi.'); return; }
 
             let exportData = allOrdersData.map(item => {
                 let p = item.price || 0;
@@ -3221,9 +3176,8 @@ button, input, select, textarea { touch-action: manipulation; }
             XLSX.writeFile(workbook, `Laporan_Keuangan_Minpres_${new Date().toISOString().slice(0,10)}.xlsx`);
         }
 
-        window.exportToPDF = async function() {
+        window.exportToPDF = function() {
             if(allOrdersData.length === 0) { alert("Data kosong!"); return; }
-            try { await ensurePdfLibraries(); } catch (error) { alert('Library PDF gagal dimuat. Periksa koneksi internet lalu coba lagi.'); return; }
 
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
