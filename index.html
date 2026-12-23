@@ -402,7 +402,7 @@
                             <div class="text-center mb-3">
                                 <div class="text-2xl mb-1">💛</div>
                                 <h4 class="font-black uppercase text-lg">Traktir Tim Joki Minpres</h4>
-                                <p class="text-sm font-semibold text-gray-600 mt-1">Hasil tugas sudah diterima? Kalau berkenan, kamu boleh kasih tip sukarela untuk tim yang mengerjakan. Tidak wajib, ya!</p>
+                                <p class="text-sm font-semibold text-gray-600 mt-1">Hasil tugas sudah diterima? Kalau berkenan, kamu boleh kasih tip untuk tim yang mengerjakan. Tidak wajib, ya!</p>
                             </div>
                             <label for="voluntaryTipAmount" class="block text-xs font-black uppercase mb-2">Nominal tip (bebas)</label>
                             <div class="flex flex-col sm:flex-row gap-2">
@@ -2208,9 +2208,124 @@
             if (typeLabel) typeLabel.innerText = 'Tip Sukarela Tim Joki';
             if (amountLabel) amountLabel.innerText = formatRupiah(amount);
 
-            // Unduhan kartu QR pembayaran biasa tidak dipakai untuk tip agar tidak
-            // menampilkan rincian tagihan yang berbeda dari nominal tip.
-            if (downloadButton) downloadButton.style.display = 'none';
+            // Aktifkan unduhan khusus kartu QRIS tip dengan nominal tip,
+            // agar tombol unduh tidak memakai rincian tagihan reguler.
+            if (downloadButton) {
+                downloadButton.style.display = '';
+                downloadButton.onclick = async function() {
+                    const btn = this;
+                    const originalHtml = btn.innerHTML;
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyiapkan gambar...';
+
+                    try {
+                        const qrImage = new Image();
+                        qrImage.crossOrigin = 'anonymous';
+                        qrImage.decoding = 'async';
+                        await new Promise((resolve, reject) => {
+                            qrImage.onload = resolve;
+                            qrImage.onerror = () => reject(new Error('QR gagal dimuat'));
+                            qrImage.src = qrApiUrl;
+                        });
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 800;
+                        canvas.height = 1120;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) throw new Error('Canvas tidak tersedia');
+
+                        ctx.fillStyle = '#d8d2c7';
+                        ctx.fillRect(0, 0, 800, 1120);
+                        ctx.fillStyle = '#000';
+                        ctx.fillRect(58, 58, 700, 1000);
+                        ctx.fillStyle = '#fdfbf7';
+                        ctx.fillRect(42, 42, 700, 1000);
+                        ctx.strokeStyle = '#000';
+                        ctx.lineWidth = 10;
+                        ctx.strokeRect(42, 42, 700, 1000);
+
+                        ctx.fillStyle = '#FFD800';
+                        ctx.fillRect(47, 47, 690, 190);
+                        ctx.strokeStyle = '#000';
+                        ctx.lineWidth = 7;
+                        ctx.beginPath();
+                        ctx.moveTo(47, 237);
+                        ctx.lineTo(737, 237);
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#000';
+                        ctx.textAlign = 'left';
+                        ctx.font = '900 78px Arial, sans-serif';
+                        ctx.fillText('MINPRES.', 82, 132);
+                        ctx.font = '800 22px Arial, sans-serif';
+                        ctx.fillText('JOKI KILAT MINPRES', 84, 177);
+                        ctx.font = '700 17px Arial, sans-serif';
+                        ctx.fillText('TUGAS BERES, HATI TENANG!', 84, 207);
+
+                        ctx.textAlign = 'center';
+                        ctx.font = '800 22px Arial, sans-serif';
+                        ctx.fillText('NOMOR INVOICE', 400, 287);
+                        ctx.font = '900 29px Arial, sans-serif';
+                        ctx.fillText(invoiceId, 400, 317);
+                        ctx.font = '700 19px Arial, sans-serif';
+                        const customerLabel = `PELANGGAN: ${customerName}`;
+                        ctx.fillText(customerLabel.length > 48 ? `${customerLabel.slice(0, 45)}...` : customerLabel, 400, 344);
+
+                        ctx.font = '900 29px Arial, sans-serif';
+                        ctx.fillText('TIP SUKARELA UNTUK TIM JOKI', 400, 397);
+                        ctx.fillStyle = '#fff';
+                        ctx.fillRect(164, 420, 472, 472);
+                        ctx.strokeStyle = '#000';
+                        ctx.lineWidth = 8;
+                        ctx.strokeRect(164, 420, 472, 472);
+                        ctx.imageSmoothingEnabled = false;
+                        ctx.drawImage(qrImage, 192, 448, 416, 416);
+                        ctx.imageSmoothingEnabled = true;
+
+                        ctx.fillStyle = '#fff';
+                        ctx.fillRect(82, 914, 636, 88);
+                        ctx.strokeStyle = '#000';
+                        ctx.lineWidth = 5;
+                        ctx.strokeRect(82, 914, 636, 88);
+                        ctx.textAlign = 'left';
+                        ctx.fillStyle = '#555';
+                        ctx.font = '700 20px Arial, sans-serif';
+                        ctx.fillText('TIP SUKARELA', 108, 949);
+                        ctx.textAlign = 'right';
+                        ctx.fillStyle = '#07843D';
+                        ctx.font = '900 30px Arial, sans-serif';
+                        ctx.fillText(formatRupiah(amount), 690, 977);
+
+                        ctx.fillStyle = '#FFD800';
+                        ctx.fillRect(47, 1014, 690, 63);
+                        ctx.strokeStyle = '#000';
+                        ctx.lineWidth = 6;
+                        ctx.strokeRect(47, 1014, 690, 63);
+                        ctx.fillStyle = '#000';
+                        ctx.textAlign = 'center';
+                        ctx.font = '800 17px Arial, sans-serif';
+                        ctx.fillText('TERIMA KASIH SUDAH MENDUKUNG TIM MINPRES!', 392, 1052);
+
+                        const blob = await new Promise((resolve, reject) => {
+                            canvas.toBlob(value => value ? resolve(value) : reject(new Error('Gagal membuat PNG')), 'image/png', 1);
+                        });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `MINPRES_QRIS_TIP_${invoiceId.replace(/[^a-z0-9_-]/gi, '-')}.png`;
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+                    } catch (error) {
+                        console.error('Gagal mengunduh kartu QRIS tip:', error);
+                        alert('Gambar QR tip belum bisa diunduh. Coba lagi atau gunakan screenshot QR.');
+                    } finally {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    }
+                };
+            }
 
             if (confirmButton) {
                 confirmButton.onclick = function() {
@@ -3531,56 +3646,4 @@
             if (successCount && !failed.length) {
                 alert(`${successCount} file berhasil diunggah ke Google Drive. Klik Simpan Data Real-Time untuk menyimpan perubahan invoice.`);
             } else if (successCount && failed.length) {
-                alert(`${successCount} file berhasil diunggah, ${failed.length} gagal:\n${failed.join('\n')}\nFile yang berhasil tetap dipertahankan. Coba unggah ulang file yang gagal.`);
-            } else {
-                alert(`Tidak ada file yang berhasil diunggah:\n${failed.join('\n')}`);
-            }
-        });
-    </script>
-
-    <!-- MINPRES PWA: INSTALL PROMPT + SERVICE WORKER -->
-    <script>
-    (() => {
-        let deferredInstallPrompt = null;
-        const installBtn = document.getElementById('installAppBtn');
-
-        window.addEventListener('beforeinstallprompt', (event) => {
-            event.preventDefault();
-            deferredInstallPrompt = event;
-            if (installBtn) {
-                installBtn.classList.remove('hidden');
-                installBtn.classList.add('inline-flex');
-            }
-        });
-
-        if (installBtn) {
-            installBtn.addEventListener('click', async () => {
-                if (!deferredInstallPrompt) return;
-                deferredInstallPrompt.prompt();
-                await deferredInstallPrompt.userChoice;
-                deferredInstallPrompt = null;
-                installBtn.classList.add('hidden');
-                installBtn.classList.remove('inline-flex');
-            });
-        }
-
-        window.addEventListener('appinstalled', () => {
-            if (installBtn) {
-                installBtn.classList.add('hidden');
-                installBtn.classList.remove('inline-flex');
-            }
-            deferredInstallPrompt = null;
-        });
-
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch((error) => {
-                    console.error('Service Worker gagal didaftarkan:', error);
-                });
-            });
-        }
-    })();
-    </script>
-
-</body>
-</html>
+                alert(`${successCount} file berhasil diunggah, ${failed.length} gagal:\n${failed.join('\n')}\nFile yang berhasil
