@@ -396,6 +396,23 @@
                         <a href="#" id="btnDownloadClient" target="_blank" rel="noopener" class="block w-full bg-brand-green text-black text-center font-black text-xl py-4 border-4 border-black rounded-xl shadow-brutal hover:-translate-y-1 hover:shadow-brutal-hover active:scale-95 transition-all">
                             <i class="fa-solid fa-cloud-arrow-down mr-2 animate-bounce"></i> DOWNLOAD FILE TUGAS
                         </a>
+
+                        <!-- TIP SUKARELA UNTUK TIM JOKI -->
+                        <div id="voluntaryTipBox" class="mt-5 border-2 border-black rounded-xl bg-yellow-50 p-4">
+                            <div class="text-center mb-3">
+                                <div class="text-2xl mb-1">💛</div>
+                                <h4 class="font-black uppercase text-lg">Traktir Tim Joki Minpres</h4>
+                                <p class="text-sm font-semibold text-gray-600 mt-1">Hasil tugas sudah diterima? Kalau berkenan, kamu boleh kasih tip sukarela untuk tim yang mengerjakan. Tidak wajib, ya!</p>
+                            </div>
+                            <label for="voluntaryTipAmount" class="block text-xs font-black uppercase mb-2">Nominal tip (bebas)</label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="number" id="voluntaryTipAmount" min="1000" step="1000" inputmode="numeric" placeholder="Contoh: 10000" class="w-full min-w-0 flex-1 bg-white border-2 border-black rounded-lg px-3 py-3 font-black text-lg focus:outline-none focus:ring-2 focus:ring-brand-green">
+                                <button type="button" id="btnGenerateTipQris" onclick="generateVoluntaryTipQris()" class="w-full sm:w-auto bg-brand-yellow border-2 border-black rounded-lg px-4 py-3 font-black hover:bg-brand-green active:scale-95 transition-all">
+                                    <i class="fa-solid fa-qrcode mr-1"></i> BUAT QR TIP
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-gray-500 font-semibold mt-2">Tip sepenuhnya opsional. Isi nominal sesuai keinginanmu; QRIS akan dibuat sesuai nominal tersebut.</p>
+                        </div>
                     </div>
 
                     <!-- PESAN FALLBACK -->
@@ -1967,7 +1984,9 @@
             if (amountLabel) amountLabel.innerText = formatRupiah(payAmount);
 
             const downloadButton = document.getElementById('btnDownloadQrisImg');
-            if (downloadButton) downloadButton.onclick = async function() {
+            if (downloadButton) {
+                downloadButton.style.display = '';
+                downloadButton.onclick = async function() {
                 const btn = this;
                 const originalButtonHtml = btn.innerHTML;
                 const safeInvoice = invoiceId.replace(/[^a-z0-9_-]/gi, '-');
@@ -2085,9 +2104,18 @@
                     ctx.fillStyle = '#555555';
                     ctx.font = '700 20px Arial, sans-serif';
                     ctx.fillText('JENIS TAGIHAN', 108, 949);
+                    // Batasi teks jenis tagihan agar tidak bertabrakan dengan nominal.
+                    // Ukuran font otomatis mengecil sesuai panjang teks patungan.
                     ctx.fillStyle = '#000000';
-                    ctx.font = '900 22px Arial, sans-serif';
-                    ctx.fillText(String(payType).toUpperCase(), 108, 980);
+                    ctx.textAlign = 'left';
+                    const payTypeText = String(payType).toUpperCase();
+                    let payTypeFontSize = 22;
+                    do {
+                        ctx.font = `900 ${payTypeFontSize}px Arial, sans-serif`;
+                        if (ctx.measureText(payTypeText).width <= 350) break;
+                        payTypeFontSize--;
+                    } while (payTypeFontSize >= 13);
+                    ctx.fillText(payTypeText, 108, 980, 350);
                     ctx.textAlign = 'right';
                     ctx.fillStyle = '#555555';
                     ctx.font = '700 20px Arial, sans-serif';
@@ -2121,13 +2149,75 @@
                     btn.innerHTML = originalButtonHtml;
                     btn.disabled = false;
                 }
-            };
+                };
+            }
 
             const confirmButton = document.getElementById('btnConfirmQrisWa');
             if (confirmButton) confirmButton.onclick = function() {
                 const txt = `Halo Admin Joki Minpres!\n\nSaya ${customerName} sudah transfer QRIS sebesar *${formatRupiah(payAmount)}* untuk Invoice *${invoiceId}* (${payType}).\n\nBerikut bukti bayarnya:`;
                 window.open(`https://wa.me/6283115784598?text=${encodeURIComponent(txt)}`, '_blank');
             };
+
+            const modal = document.getElementById('qrisModal');
+            if (modal) modal.classList.remove('hidden');
+        };
+
+        // Membuat QRIS tip sukarela dengan nominal yang dimasukkan pelanggan.
+        // Fitur ini tidak mengubah tagihan, DP, pelunasan, atau status pesanan.
+        window.generateVoluntaryTipQris = function() {
+            if (!currentOrderForPay) {
+                alert('Data pesanan belum tersedia. Silakan lacak invoice terlebih dahulu.');
+                return;
+            }
+
+            const input = document.getElementById('voluntaryTipAmount');
+            const amount = Math.floor(Number(input ? input.value : 0));
+            if (!Number.isFinite(amount) || amount < 1000) {
+                alert('Masukkan nominal tip minimal Rp 1.000. Tip ini tidak wajib.');
+                if (input) input.focus();
+                return;
+            }
+
+            const invoiceId = String(currentOrderForPay.id || 'MINPRES-XXX');
+            const customerName = String(
+                currentOrderForPay.name || currentOrderForPay.customerName || currentOrderForPay.nama || 'Pelanggan Minpres'
+            ).trim();
+
+            let dynamicQrisStr;
+            try {
+                dynamicQrisStr = buildDynamicQris(STATIC_QRIS_PAYLOAD, amount);
+            } catch (error) {
+                console.error('Gagal membuat QRIS tip:', error);
+                alert('QRIS tip belum dapat dibuat. Silakan coba lagi.');
+                return;
+            }
+
+            const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(dynamicQrisStr)}`;
+            const qrisImg = document.getElementById('qrisImage');
+            const invoiceLabel = document.getElementById('qrisInvLabel');
+            const typeLabel = document.getElementById('qrisType');
+            const amountLabel = document.getElementById('qrisAmount');
+            const downloadButton = document.getElementById('btnDownloadQrisImg');
+            const confirmButton = document.getElementById('btnConfirmQrisWa');
+
+            if (qrisImg) {
+                qrisImg.crossOrigin = 'anonymous';
+                qrisImg.src = qrApiUrl;
+            }
+            if (invoiceLabel) invoiceLabel.innerText = invoiceId;
+            if (typeLabel) typeLabel.innerText = 'Tip Sukarela Tim Joki';
+            if (amountLabel) amountLabel.innerText = formatRupiah(amount);
+
+            // Unduhan kartu QR pembayaran biasa tidak dipakai untuk tip agar tidak
+            // menampilkan rincian tagihan yang berbeda dari nominal tip.
+            if (downloadButton) downloadButton.style.display = 'none';
+
+            if (confirmButton) {
+                confirmButton.onclick = function() {
+                    const txt = `Halo Admin Joki Minpres!\n\nSaya ${customerName} ingin memberikan tip sukarela sebesar *${formatRupiah(amount)}* untuk tim joki pada Invoice *${invoiceId}*.\n\nBerikut bukti transfernya:`;
+                    window.open(`https://wa.me/6283115784598?text=${encodeURIComponent(txt)}`, '_blank');
+                };
+            }
 
             const modal = document.getElementById('qrisModal');
             if (modal) modal.classList.remove('hidden');
