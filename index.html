@@ -88,6 +88,101 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
     <link rel="apple-touch-icon" href="./icon-192.png">
 
+
+<style id="minpres-admin-mobile-fixes">
+/* Admin layout: prevent fixed/min-content widths from breaking mobile screens */
+#admin-workspace, #admin-dashboard, #admin-dashboard main,
+#admin-dashboard .max-w-7xl, #admin-dashboard form,
+#admin-dashboard section, #admin-dashboard .grid,
+#admin-dashboard .overflow-hidden { min-width: 0; }
+#admin-dashboard input, #admin-dashboard select,
+#admin-dashboard textarea, #admin-dashboard button { max-width: 100%; }
+#admin-dashboard .overflow-x-auto { max-width: 100%; -webkit-overflow-scrolling: touch; }
+#admin-dashboard table { white-space: nowrap; }
+#admin-dashboard nav { gap: 10px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+#admin-dashboard nav > div:first-child { font-size: clamp(14px, 3.5vw, 20px); letter-spacing: .08em; }
+#admin-dashboard nav button { flex-shrink: 0; }
+#adminDashboardContent, #admin-dashboard .max-w-7xl { width: 100%; }
+#admin-dashboard .shadow-brutal { max-width: 100%; }
+#adminUploadedFilesList > div { min-width: 0; }
+#adminUploadedFilesList a { flex-shrink: 0; }
+#clientDownloadFiles { display: grid; gap: 10px; }
+.client-download-file { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border:2px solid #111; border-radius:12px; padding:12px; background:#fff; }
+.client-download-file .file-meta { min-width:0; flex:1 1 180px; overflow-wrap:anywhere; }
+.client-download-file a { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; padding:10px 14px; border:2px solid #111; border-radius:9px; background:#00e676; color:#111; font-weight:900; text-decoration:none; }
+@media (max-width: 640px) {
+  #admin-dashboard nav { align-items:center; }
+  #admin-dashboard nav button { padding:8px 10px; font-size:12px; }
+  #admin-dashboard .max-w-7xl { padding-left:12px !important; padding-right:12px !important; }
+  #admin-dashboard .grid { min-width:0; }
+  #admin-dashboard .grid.grid-cols-2 > * { min-width:0; }
+  #admin-dashboard h2 { font-size:1.25rem; line-height:1.35; }
+  #admin-dashboard h3 { overflow-wrap:anywhere; }
+  #admin-dashboard .overflow-x-auto table { min-width:700px; }
+  #admin-dashboard input[type="file"] { font-size:11px; min-width:0; }
+  #admin-dashboard #btnUploadDrive { padding:9px 10px; font-size:12px; }
+  #admin-dashboard .sticky { position:static !important; }
+  #admin-dashboard .shadow-brutal { box-shadow:3px 3px 0 #111 !important; }
+}
+</style>
+
+
+<style id="minpres-admin-layout-v3">
+/* Global admin containment */
+#admin-workspace { width:100%; max-width:100%; overflow-x:hidden; }
+#admin-dashboard { width:100%; min-width:0; overflow-x:hidden; }
+#admin-dashboard > nav { width:100%; min-width:0; flex-wrap:wrap; gap:12px; padding-left:clamp(12px,3vw,28px); padding-right:clamp(12px,3vw,28px); }
+#admin-dashboard > nav > div { min-width:0; }
+#admin-dashboard > nav button { flex:0 0 auto; }
+#admin-dashboard .max-w-7xl { width:100%; min-width:0; }
+#admin-dashboard .grid { min-width:0; }
+#admin-dashboard .grid > * { min-width:0; }
+#admin-dashboard form, #admin-dashboard section, #admin-dashboard .bg-white { min-width:0; }
+#admin-dashboard input, #admin-dashboard select, #admin-dashboard textarea { min-width:0; max-width:100%; }
+#admin-dashboard .overflow-x-auto { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+#admin-dashboard table { white-space:nowrap; }
+#admin-dashboard .shadow-brutal { max-width:100%; }
+#admin-dashboard canvas { max-width:100%; }
+#admin-dashboard .sticky { position:static !important; }
+#admin-dashboard #adminForm .flex { min-width:0; }
+#admin-dashboard #adminForm .flex > input { min-width:0; }
+#admin-dashboard #adminUploadFile { min-width:0; width:100%; }
+#admin-dashboard #adminUploadedFilesList > div { min-width:0; overflow-wrap:anywhere; }
+#admin-dashboard #adminUploadedFilesList span { min-width:0; overflow-wrap:anywhere; white-space:normal; }
+#admin-dashboard #adminUploadedFilesList a,
+#admin-dashboard #adminUploadedFilesList button { flex:0 0 auto; }
+@media (max-width: 1279px) {
+  #admin-dashboard .max-w-7xl { padding:16px !important; }
+  #admin-dashboard .grid.grid-cols-1.xl\:grid-cols-\[minmax\(320px\,0\.88fr\)_minmax\(0\,1\.42fr\)\] { grid-template-columns:minmax(0,1fr) !important; }
+}
+@media (max-width: 767px) {
+  #admin-dashboard > nav { position:sticky; top:0; z-index:50; padding:12px !important; }
+  #admin-dashboard > nav > div:first-child { font-size:15px; letter-spacing:.08em; }
+  #admin-dashboard > nav button { padding:8px 10px !important; font-size:12px !important; }
+  #admin-dashboard .max-w-7xl { padding:12px !important; gap:14px !important; }
+  #admin-dashboard .grid.grid-cols-1.md\:grid-cols-3 { grid-template-columns:minmax(0,1fr) !important; }
+  #admin-dashboard .grid.grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  #admin-dashboard .bg-white.p-5 { padding:14px !important; }
+  #admin-dashboard .bg-white.p-6 { padding:14px !important; }
+  #admin-dashboard h3 { font-size:16px; line-height:1.35; overflow-wrap:anywhere; }
+  #admin-dashboard label { line-height:1.35; }
+  #admin-dashboard input:not([type="checkbox"]):not([type="radio"]),
+  #admin-dashboard select, #admin-dashboard textarea { font-size:16px !important; }
+  #admin-dashboard #adminInv { width:100%; }
+  #admin-dashboard #btnGenerateInv { padding:8px 10px !important; font-size:12px; }
+  #admin-dashboard #adminForm .grid.grid-cols-2 { gap:8px !important; }
+  #admin-dashboard #adminForm .border-dashed > .flex { flex-direction:column; align-items:stretch; }
+  #admin-dashboard #btnUploadDrive { width:100%; justify-content:center; }
+  #admin-dashboard .overflow-x-auto table { min-width:760px; }
+  #admin-dashboard .shadow-brutal { box-shadow:3px 3px 0 #111 !important; }
+  #admin-dashboard #visitChart { height:180px !important; }
+}
+@media (min-width:768px) and (max-width:1279px) {
+  #admin-dashboard .max-w-7xl { padding:20px !important; }
+  #admin-dashboard .grid.grid-cols-1.md\:grid-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+}
+</style>
+
 </head>
 <body class="text-black font-sans antialiased overflow-x-hidden selection:bg-brand-yellow selection:text-black">
 
@@ -1269,10 +1364,10 @@
                 </div>
                 
                 <!-- GRID FORM & DATABASE -->
-                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8 items-start">
+                <div class="grid grid-cols-1 xl:grid-cols-[minmax(320px,0.88fr)_minmax(0,1.42fr)] gap-5 lg:gap-7 items-start w-full min-w-0">
                     
                     <!-- Form Update/Tambah -->
-                    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200 xl:col-span-1 xl:sticky xl:top-24 mb-2 xl:mb-0">
+                    <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md border border-gray-200 min-w-0 w-full xl:col-span-1 mb-2 xl:mb-0">
                         <h3 class="font-black text-lg mb-6 flex items-center gap-2 pb-3 border-b border-gray-100"><i class="fa-solid fa-pen-to-square text-brand-blue"></i> Buat / Update Data</h3>
                         <form id="adminForm" class="space-y-4">
                             <div>
@@ -1349,11 +1444,11 @@
                             <div class="border-2 border-dashed border-gray-300 p-3 rounded-xl bg-gray-50 mb-4">
                                 <label class="font-bold text-sm text-gray-700 block mb-2"><i class="fa-brands fa-google-drive text-green-600"></i> Upload Tugas ke Drive:</label>
                                 <div class="flex gap-2 items-center mb-2">
-                                    <input type="file" id="adminUploadFile" class="block w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-brand-blue file:text-white hover:file:bg-blue-600 transition-all border-2 border-gray-300 rounded-lg cursor-pointer bg-white">
+                                    <input type="file" id="adminUploadFile" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip,.rar" class="block w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-brand-blue file:text-white hover:file:bg-blue-600 transition-all border-2 border-gray-300 rounded-lg cursor-pointer bg-white">
                                     <button type="button" id="btnUploadDrive" class="bg-black text-white font-black px-4 py-2 rounded-lg border-2 border-black hover:bg-brand-pink hover:text-black active:scale-95 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] whitespace-nowrap"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</button>
                                 </div>
                                 
-                                <label class="font-bold text-xs text-gray-500 block mb-1">Link Drive (Otomatis terisi setelah upload):</label>
+                                <div class="text-xs font-bold text-gray-600 mb-2">Maksimal 5 file per invoice. Pilih beberapa file sekaligus atau tambahkan bertahap.</div><div id="adminUploadedFilesList" class="space-y-2 mb-3 text-xs"></div><label class="font-bold text-xs text-gray-500 block mb-1">Link Drive utama (kompatibilitas data lama):</label>
                                 <input type="text" id="adminFileUrl" placeholder="Link akan otomatis muncul di sini atau bisa diisi manual..." class="w-full px-4 py-2 border-2 border-gray-300 font-bold rounded-lg focus:outline-none focus:border-black bg-white transition-colors duration-300 text-xs">
                                 <input type="hidden" id="adminFileName">
                                 <input type="hidden" id="adminFileMimeType">
@@ -1382,7 +1477,7 @@
                     </div>
 
                     <!-- Database List -->
-                    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200 xl:col-span-2 overflow-hidden flex flex-col">
+                    <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md border border-gray-200 min-w-0 w-full xl:col-span-1 overflow-hidden flex flex-col min-w-0">
                         
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-gray-100">
                             <h3 class="font-black text-lg flex items-center gap-2"><i class="fa-solid fa-server text-brand-pink"></i> Database Progres Klien</h3>
@@ -1403,6 +1498,9 @@
                             <div class="flex-1 relative">
                                 <i class="fa-solid fa-search absolute left-3 top-3 text-gray-400"></i>
                                 <input type="text" id="searchFilter" placeholder="Cari Nama, Invoice, atau Kode REF..." class="w-full pl-10 pr-4 py-2 border-2 border-gray-300 font-bold rounded-lg focus:outline-none focus:border-brand-blue transition-colors">
+                            </div>
+                            <div class="md:w-64">
+                                <input type="tel" id="phoneFilter" placeholder="Filter nomor WhatsApp..." class="w-full px-4 py-2 border-2 border-gray-300 font-bold rounded-lg focus:outline-none focus:border-brand-blue transition-colors">
                             </div>
                             <div class="md:w-48">
                                 <select id="statusFilter" class="w-full px-4 py-2 border-2 border-gray-300 font-bold rounded-lg focus:outline-none focus:border-brand-blue transition-colors">
@@ -2315,10 +2413,10 @@
 
                         if (isFullyPaid) {
                             pendingNotice.classList.add('hidden');
-                            if (orderData.fileUrl && orderData.fileUrl.trim() !== "") {
-                                let finalUrl = orderData.fileUrl.trim();
-                                if(!finalUrl.startsWith('http')) { finalUrl = 'https://' + finalUrl; } 
-                                
+                            const availableOrderFiles = getOrderFiles(orderData);
+                            if (availableOrderFiles.length > 0) {
+                                const primaryFileUrl = String(availableOrderFiles[0].url || orderData.fileUrl || '').trim();
+                                const finalUrl = primaryFileUrl && !primaryFileUrl.startsWith('http') ? 'https://' + primaryFileUrl : primaryFileUrl;
                                 setupCustomerDownload(orderData, finalUrl);
                                 dlContainer.classList.remove('hidden');
                                 fallbackSelesai.classList.add('hidden');
@@ -2482,6 +2580,37 @@
         document.getElementById('btnGenerateInv').addEventListener('click', () => { document.getElementById('adminInv').value = `MINPRES-${Math.floor(1000 + Math.random() * 9000)}`; });
 
         let allOrdersData = [];
+        let adminUploadedFiles = [];
+
+        function normalizePhone(value) {
+            let digits = String(value || '').replace(/\\D/g, '');
+            if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+            else if (digits.startsWith('8')) digits = '62' + digits;
+            return digits;
+        }
+        function getOrderFiles(order) {
+            const files = Array.isArray(order?.files) ? order.files.filter(f => f && f.url) : [];
+            if (files.length) return files;
+            return order?.fileUrl ? [{ url: order.fileUrl, name: order.fileName || 'File tugas', mimeType: order.fileMimeType || '' }] : [];
+        }
+        function renderUploadedFiles() {
+            const box = document.getElementById('adminUploadedFilesList');
+            if (!box) return;
+            box.innerHTML = `<div class="font-bold text-gray-600">${adminUploadedFiles.length}/5 file tersimpan/siap disimpan</div>` +
+                adminUploadedFiles.map((f,i) => `<div class="flex items-center justify-between gap-2 bg-white border rounded-lg p-2"><span class="truncate">${escapeHtml(f.name || 'File')}</span><a class="text-blue-600 underline" href="${f.url}" target="_blank" rel="noopener">Buka</a><button type="button" data-remove-file="${i}" class="text-red-600 font-black px-2">Hapus</button></div>`).join('');
+            box.querySelectorAll('[data-remove-file]').forEach(btn => btn.addEventListener('click', () => {
+                adminUploadedFiles.splice(Number(btn.dataset.removeFile),1); renderUploadedFiles();
+                const first = adminUploadedFiles[0];
+                document.getElementById('adminFileUrl').value = first?.url || '';
+                document.getElementById('adminFileName').value = first?.name || '';
+                document.getElementById('adminFileMimeType').value = first?.mimeType || '';
+            }));
+        }
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+        renderUploadedFiles();
+        document.getElementById('phoneFilter')?.addEventListener('input',renderAdminTable);
 
         document.getElementById('adminForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -2587,6 +2716,7 @@
                     fileUrl: document.getElementById('adminFileUrl').value.trim(),
                     fileName: document.getElementById('adminFileName').value.trim(),
                     fileMimeType: document.getElementById('adminFileMimeType').value.trim(),
+                    files: adminUploadedFiles.slice(0,5),
                     deadline: document.getElementById('adminDeadline').value,
                     status: selectedStatus,
                     updatedAt: new Date()
@@ -2602,6 +2732,11 @@
                 document.getElementById('adminForm').reset();
                 document.getElementById('adminGroupSize').value = 1;
                 document.getElementById('adminRefReward').value = 15000;
+                adminUploadedFiles = [];
+                renderUploadedFiles();
+                document.getElementById('adminFileUrl').value = "";
+                document.getElementById('adminFileName').value = "";
+                document.getElementById('adminFileMimeType').value = "";
             } catch (error) { 
                 console.error(error);
                 alert("Gagal menyimpan data!"); 
@@ -2616,6 +2751,9 @@
                     allOrdersData.push({ id: docSnap.id, ...docSnap.data() });
                 });
                 renderAdminTable();
+            }, (error) => {
+                console.error('Realtime database listener error:', error);
+                alert('Gagal membaca database Minpres. Periksa koneksi atau izin Firestore: ' + (error?.message || 'Unknown error'));
             });
         }
 
@@ -2629,6 +2767,7 @@
             
             const searchQuery = document.getElementById('searchFilter').value.toLowerCase();
             const statusQuery = document.getElementById('statusFilter').value;
+            const phoneQuery = normalizePhone(document.getElementById('phoneFilter')?.value || '');
 
             let omzetKotor = 0;
             let omzetBersih = 0;
@@ -2649,9 +2788,10 @@
 
             let filteredData = allOrdersData.filter(item => {
                 const myRef = (item.refCode || getReferralCode(item.id)).toLowerCase();
-                const matchSearch = item.id.toLowerCase().includes(searchQuery) || item.name.toLowerCase().includes(searchQuery) || myRef.includes(searchQuery);
+                const matchSearch = String(item.id||'').toLowerCase().includes(searchQuery) || String(item.name||'').toLowerCase().includes(searchQuery) || myRef.includes(searchQuery) || String(item.wa||'').toLowerCase().includes(searchQuery);
+                const matchPhone = !phoneQuery || normalizePhone(item.wa).includes(phoneQuery);
                 const matchStatus = statusQuery === 'ALL' ? true : (statusQuery === 'ACTIVE' ? item.status < 3 : item.status >= 3);
-                return matchSearch && matchStatus;
+                return matchSearch && matchPhone && matchStatus;
             });
 
             filteredData.sort((a, b) => {
@@ -2906,8 +3046,13 @@
                         document.getElementById('adminDp').value = docData.dp || "";
                         document.getElementById('adminFileUrl').value = docData.fileUrl || "";
                         document.getElementById('adminFileName').value = docData.fileName || "";
-                        document.getElementById('adminFileMimeType').value = docData.fileMimeType || ""; 
-                        
+                        document.getElementById('adminFileMimeType').value = docData.fileMimeType || "";
+                        adminUploadedFiles = getOrderFiles(docData).slice(0, 5).map(f => ({
+                            url: f.url,
+                            name: f.name || 'File tugas',
+                            mimeType: f.mimeType || ''
+                        }));
+                        renderUploadedFiles();
                         if(docData.deadline) {
                             document.getElementById('adminDeadline').value = docData.deadline;
                         } else {
@@ -2925,8 +3070,68 @@
 
                 document.querySelectorAll('.btn-delete').forEach(btn => {
                     btn.addEventListener('click', async (e) => {
-                        const id = e.currentTarget.getAttribute('data-id');
-                        if(confirm(`Yakin ingin menghapus data progres ${id}?`)) { await deleteDoc(doc(db, "orders", id)); }
+                        const button = e.currentTarget;
+                        const id = String(button.getAttribute('data-id') || '').trim();
+
+                        if (!id) {
+                            alert('Nomor invoice tidak valid. Data tidak dihapus.');
+                            return;
+                        }
+
+                        const confirmed = confirm(
+                            `HAPUS DATA PERCOBAAN?\\n\\nInvoice: ${id}\\n\\nData akan dihapus permanen dari database Minpres dan tidak akan muncul kembali setelah refresh. Tindakan ini tidak dapat dibatalkan.`
+                        );
+                        if (!confirmed) return;
+
+                        const originalHTML = button.innerHTML;
+                        button.disabled = true;
+                        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+                        button.classList.add('opacity-60', 'cursor-wait');
+
+                        try {
+                            const orderRef = doc(db, 'orders', id);
+                            const beforeDelete = await getDoc(orderRef);
+
+                            if (!beforeDelete.exists()) {
+                                // Snapshot may already have removed it; refresh the local view.
+                                allOrdersData = allOrdersData.filter(item => item.id !== id);
+                                renderAdminTable();
+                                alert(`Invoice ${id} sudah tidak ada di database.`);
+                                return;
+                            }
+
+                            await deleteDoc(orderRef);
+
+                            // Verify the server-side document state rather than assuming success.
+                            const afterDelete = await getDoc(orderRef);
+                            if (afterDelete.exists()) {
+                                throw new Error('Dokumen masih ditemukan setelah perintah hapus. Periksa Firebase Rules dan koneksi.');
+                            }
+
+                            allOrdersData = allOrdersData.filter(item => item.id !== id);
+                            renderAdminTable();
+                            alert(`Berhasil menghapus invoice ${id} dari database. Data tidak akan kembali saat halaman di-refresh.`);
+                        } catch (error) {
+                            console.error('Gagal menghapus invoice:', id, error);
+                            const code = error?.code || '';
+                            let message = error?.message || 'Kesalahan tidak diketahui.';
+
+                            if (code === 'permission-denied') {
+                                message = 'Firebase menolak penghapusan (permission-denied). Periksa Firestore Security Rules agar akun admin yang login memiliki izin delete pada koleksi orders.';
+                            } else if (code === 'unavailable' || code === 'network-request-failed') {
+                                message = 'Koneksi ke Firebase sedang bermasalah. Data belum dipastikan terhapus. Periksa internet lalu coba lagi.';
+                            }
+
+                            alert(`Gagal menghapus invoice ${id}.\\n\\n${message}\\n\\nData di database tidak diubah oleh tampilan lokal.`);
+                        } finally {
+                            // Button may have been removed by the realtime snapshot.
+                            const stillInDOM = document.querySelector(`.btn-delete[data-id="${CSS.escape(id)}"]`);
+                            if (stillInDOM) {
+                                stillInDOM.disabled = false;
+                                stillInDOM.innerHTML = originalHTML;
+                                stillInDOM.classList.remove('opacity-60', 'cursor-wait');
+                            }
+                        }
                     });
                 });
             }
@@ -3047,25 +3252,37 @@
         function getCustomerDownloadOptions(orderData, fileUrl) {
             const fileName = String(orderData.fileName || '').toLowerCase();
             const mimeType = String(orderData.fileMimeType || '').toLowerCase();
-            const isGoogleSheet = /spreadsheets\/d\//i.test(fileUrl);
-            const isGoogleDoc = /docs\.google\.com\/document\/d\//i.test(fileUrl);
-            const isExcel = /\.(xlsx|xls|csv)$/i.test(fileName) ||
+            const url = String(fileUrl || '');
+            const isGoogleSheet = /spreadsheets\/d\//i.test(url);
+            const isGoogleDoc = /docs\.google\.com\/document\/d\//i.test(url);
+            const isImage = /\.(png|jpe?g|gif|webp|bmp|svg|heic|heif)$/i.test(fileName) ||
+                mimeType.startsWith('image/');
+            const isExcel = /\.(xlsx|xls|csv|ods)$/i.test(fileName) ||
                 mimeType.includes('spreadsheet') ||
                 mimeType.includes('excel') ||
                 isGoogleSheet;
+
+            // Gambar dan Excel tidak ditawarkan konversi Word/PDF.
+            if (isImage) return [{ value: 'original', label: 'Gambar asli' }];
+            if (isExcel) return [{ value: 'excel', label: 'Excel (format asli)' }];
+
+            // Google Docs benar-benar mendukung ekspor ke dua format.
+            if (isGoogleDoc) return [
+                { value: 'word', label: 'Word (.docx)' },
+                { value: 'pdf', label: 'PDF (.pdf)' }
+            ];
+
+            // Untuk file dokumen biasa, tampilkan pilihan format dokumen yang relevan.
             const isPdf = /\.pdf$/i.test(fileName) || mimeType === 'application/pdf';
             const isWord = /\.(doc|docx)$/i.test(fileName) ||
                 mimeType.includes('word') ||
                 mimeType.includes('msword') ||
                 mimeType.includes('wordprocessingml');
 
-            if (isExcel) return [{ value: 'excel', label: 'Excel (.xlsx)' }];
-            if (isGoogleDoc) return [
-                { value: 'pdf', label: 'PDF (.pdf)' },
-                { value: 'word', label: 'Word (.docx)' }
-            ];
             if (isPdf) return [{ value: 'pdf', label: 'PDF (.pdf)' }];
             if (isWord) return [{ value: 'word', label: 'Word (.docx)' }];
+
+            // File dokumen lain tetap dapat diakses dalam format aslinya.
             return [{ value: 'original', label: 'Format asli file' }];
         }
 
@@ -3096,94 +3313,197 @@
         }
 
         function setupCustomerDownload(orderData, fileUrl) {
-            const select = document.getElementById('clientDownloadFormat');
+            const picker = document.getElementById('downloadFormatPicker');
             const button = document.getElementById('btnDownloadClient');
+            const files = getOrderFiles(orderData);
+
+            if (files.length) {
+                picker.innerHTML = `
+                    <h4 class="text-sm font-black text-center mb-3">DAFTAR FILE TUGAS (${files.length}/5)</h4>
+                    <div id="clientDownloadFiles" class="grid gap-3"></div>
+                    <p class="text-xs text-gray-500 text-center font-semibold mt-2">Pilih format untuk setiap file, lalu tekan Download.</p>`;
+                const list = document.getElementById('clientDownloadFiles');
+
+                list.innerHTML = files.slice(0, 5).map((file, index) => {
+                    const item = {
+                        fileName: file.name || `File tugas ${index + 1}`,
+                        fileMimeType: file.mimeType || ''
+                    };
+                    const options = getCustomerDownloadOptions(item, file.url);
+                    const safeName = escapeHtml(item.fileName);
+                    const safeMime = escapeHtml(item.fileMimeType || 'File tugas');
+                    const optionHtml = options.map(option =>
+                        `<option value="${option.value}">${option.label}</option>`
+                    ).join('');
+
+                    return `<div class="client-download-file" data-file-index="${index}">
+                        <div class="file-meta">
+                            <div class="font-black text-sm">${index + 1}. ${safeName}</div>
+                            <div class="text-xs text-gray-500 mt-1">${safeMime}</div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <select class="client-file-format min-w-0 flex-1 sm:flex-none bg-white text-black font-bold text-sm p-2 border-2 border-black rounded-lg" aria-label="Format download ${safeName}">
+                                ${optionHtml}
+                            </select>
+                            <button type="button" class="client-file-download inline-flex items-center justify-center px-4 py-2 border-2 border-black rounded-lg bg-brand-green text-black font-black text-sm">
+                                <i class="fa-solid fa-download mr-2"></i>Download
+                            </button>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                list.querySelectorAll('.client-download-file').forEach((row, index) => {
+                    const file = files[index];
+                    const select = row.querySelector('.client-file-format');
+                    const downloadButton = row.querySelector('.client-file-download');
+                    downloadButton.addEventListener('click', () => {
+                        const item = {
+                            fileName: file.name || `File tugas ${index + 1}`,
+                            fileMimeType: file.mimeType || ''
+                        };
+                        const targetUrl = getCustomerDownloadUrl(file.url, select.value, item);
+                        if (!targetUrl || targetUrl === '#') {
+                            alert('Link file belum tersedia. Silakan hubungi admin.');
+                            return;
+                        }
+                        window.open(targetUrl, '_blank', 'noopener');
+                    });
+                });
+
+                button.classList.add('hidden');
+                return;
+            }
+
+            // Backward compatibility for older invoices with a single fileUrl field.
+            picker.innerHTML = `
+                <label for="clientDownloadFormat" class="block text-sm font-black text-center mb-2">PILIH FORMAT DOWNLOAD</label>
+                <select id="clientDownloadFormat" class="w-full bg-white text-black font-bold text-base p-3 border-2 border-black rounded-xl"></select>
+                <p id="downloadFormatHint" class="text-xs text-gray-500 text-center font-semibold mt-2">Pilih format file sesuai kebutuhanmu</p>`;
+            const newSelect = document.getElementById('clientDownloadFormat');
             const hint = document.getElementById('downloadFormatHint');
             const options = getCustomerDownloadOptions(orderData, fileUrl);
-
-            select.innerHTML = options.map(option =>
-                `<option value="${option.value}">${option.label}</option>`
-            ).join('');
-
+            newSelect.innerHTML = options.map(option => `<option value="${option.value}">${option.label}</option>`).join('');
+            button.classList.remove('hidden');
             const updateLink = () => {
-                button.href = getCustomerDownloadUrl(fileUrl, select.value, orderData);
-                hint.textContent = options.length > 1
-                    ? 'Kamu bisa memilih PDF atau Word sesuai kebutuhan'
-                    : options[0].value === 'excel'
-                        ? 'File spreadsheet akan selalu diunduh dalam format Excel'
-                        : 'File tersedia dalam format aslinya';
+                button.href = getCustomerDownloadUrl(fileUrl, newSelect.value, orderData);
+                hint.textContent = options.length > 1 ? 'Pilih format file sesuai kebutuhan' : 'File tersedia dalam format yang sesuai';
             };
-
-            select.onchange = updateLink;
+            newSelect.onchange = updateLink;
             updateLink();
+        }
+
+
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+                reader.onerror = () => reject(reader.error || new Error('Gagal membaca file'));
+                reader.readAsDataURL(file);
+            });
         }
 
         document.getElementById('btnUploadDrive').addEventListener('click', async () => {
             const fileInput = document.getElementById('adminUploadFile');
-            const file = fileInput.files[0];
+            const selectedFiles = Array.from(fileInput.files || []);
             const btnUpload = document.getElementById('btnUploadDrive');
             const linkInput = document.getElementById('adminFileUrl');
 
-            if (!file) {
-                alert("Pilih file tugasnya dulu ya min!");
+            if (!selectedFiles.length) {
+                alert("Pilih minimal satu file tugas terlebih dahulu.");
+                return;
+            }
+            if (adminUploadedFiles.length + selectedFiles.length > 5) {
+                alert(`Maksimal 5 file per invoice. Saat ini sudah ada ${adminUploadedFiles.length} file; Anda hanya dapat menambahkan ${5-adminUploadedFiles.length} file lagi.`);
+                return;
+            }
+
+            const existingNames = new Set(adminUploadedFiles.map(f => String(f.name || '').toLowerCase()));
+            const uniqueFiles = selectedFiles.filter(f => !existingNames.has(f.name.toLowerCase()));
+            if (!uniqueFiles.length) {
+                alert("File yang dipilih sudah ada dalam daftar.");
+                fileInput.value = "";
+                return;
+            }
+            if (uniqueFiles.length + adminUploadedFiles.length > 5) {
+                alert("Jumlah file unik melebihi batas 5 file per invoice.");
                 return;
             }
 
             const originalText = btnUpload.innerHTML;
-            btnUpload.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Uploading...';
             btnUpload.disabled = true;
+            fileInput.disabled = true;
+            let successCount = 0;
+            const failed = [];
 
-            const reader = new FileReader();
-            reader.onload = async function() {
-                const base64Data = reader.result.split(',')[1];
-                
-                try {
-                    const response = await fetch(GAS_UPLOAD_URL, {
-                        method: 'POST',
-                        body: JSON.stringify({
-                            filename: file.name,
-                            mimeType: file.type,
-                            base64: base64Data
-                        }),
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' }
-                    });
+            try {
+                for (let i = 0; i < uniqueFiles.length; i++) {
+                    const file = uniqueFiles[i];
+                    btnUpload.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${i+1}/${uniqueFiles.length}`;
+                    try {
+                        const base64Data = await readFileAsBase64(file);
+                        const response = await fetch(GAS_UPLOAD_URL, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                filename: file.name,
+                                mimeType: file.type || 'application/octet-stream',
+                                base64: base64Data
+                            }),
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+                        });
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        const result = await response.json();
+                        if (result.status !== 'success' || !result.url) {
+                            throw new Error(result.message || 'URL file tidak diterima');
+                        }
 
-                    const result = await response.json();
-                    
-                    if (result.status === 'success' && result.url) {
-                        // Simpan link sumber agar customer bisa memilih format ekspor yang tersedia.
-                        const sourceUrl = result.url;
-                        linkInput.value = sourceUrl;
-                        document.getElementById('adminFileName').value = file.name;
-                        document.getElementById('adminFileMimeType').value = file.type || '';
+                        const uploaded = {
+                            url: result.url,
+                            name: file.name,
+                            mimeType: file.type || 'application/octet-stream'
+                        };
+                        adminUploadedFiles.push(uploaded);
+                        successCount++;
+                        renderUploadedFiles();
 
+                        // Keep legacy fields populated so old invoice consumers still work.
+                        if (adminUploadedFiles[0]) {
+                            linkInput.value = adminUploadedFiles[0].url;
+                            document.getElementById('adminFileName').value = adminUploadedFiles[0].name;
+                            document.getElementById('adminFileMimeType').value = adminUploadedFiles[0].mimeType;
+                        }
+
+                        // If this invoice already exists, persist the file list immediately.
                         const inv = document.getElementById('adminInv').value.trim().toUpperCase();
                         const existingOrder = allOrdersData.find(d => d.id === inv);
-
                         if (inv && existingOrder) {
                             await updateDoc(doc(db, "orders", inv), {
-                                fileUrl: sourceUrl,
-                                fileName: file.name,
-                                fileMimeType: file.type || '',
+                                files: adminUploadedFiles.slice(0,5),
+                                fileUrl: adminUploadedFiles[0]?.url || '',
+                                fileName: adminUploadedFiles[0]?.name || '',
+                                fileMimeType: adminUploadedFiles[0]?.mimeType || '',
                                 updatedAt: new Date()
                             });
-                            alert("Sukses! Link terisi & otomatis muncul di tabel " + inv + ".");
-                        } else {
-                            alert("File terupload & link sudah terisi otomatis! Klik 'Simpan Data Real-Time' untuk menyimpan order baru.");
                         }
-                    } else {
-                        alert("Gagal upload: " + (result.message || "Respon tidak valid"));
+                    } catch (fileError) {
+                        console.error('Upload gagal:', file.name, fileError);
+                        failed.push(`${file.name}: ${fileError.message || 'gagal diunggah'}`);
                     }
-                } catch (error) {
-                    alert("Terjadi kesalahan sistem saat upload. Pastikan deployment GAS sudah versi terbaru.");
-                    console.error(error);
-                } finally {
-                    btnUpload.innerHTML = originalText;
-                    btnUpload.disabled = false;
-                    fileInput.value = "";
                 }
-            };
-            reader.readAsDataURL(file);
+            } finally {
+                btnUpload.innerHTML = originalText;
+                btnUpload.disabled = false;
+                fileInput.disabled = false;
+                fileInput.value = "";
+                renderUploadedFiles();
+            }
+
+            if (successCount && !failed.length) {
+                alert(`${successCount} file berhasil diunggah ke Google Drive. Klik Simpan Data Real-Time untuk menyimpan perubahan invoice.`);
+            } else if (successCount && failed.length) {
+                alert(`${successCount} file berhasil diunggah, ${failed.length} gagal:\n${failed.join('\n')}\nFile yang berhasil tetap dipertahankan. Coba unggah ulang file yang gagal.`);
+            } else {
+                alert(`Tidak ada file yang berhasil diunggah:\n${failed.join('\n')}`);
+            }
         });
     </script>
 
