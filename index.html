@@ -1919,25 +1919,29 @@
 
         window.showQrisPayment = function(splitMembers = 1) {
             if (!currentOrderForPay) return;
-            
+
             const price = currentOrderForPay.price || 0;
             const dp = currentOrderForPay.dp || 0;
             const sisa = computeOrderSisa(currentOrderForPay);
             const status = currentOrderForPay.status || 1;
+            const invoiceId = String(currentOrderForPay.id || 'MINPRES-XXX');
+            const customerName = String(
+                currentOrderForPay.name || currentOrderForPay.customerName || currentOrderForPay.nama || 'Pelanggan Minpres'
+            ).trim();
 
             let payAmount = 0;
-            let payType = "";
+            let payType = '';
 
             if (status >= 3) {
                 payAmount = sisa > 0 ? sisa : price;
-                payType = "Sisa Pelunasan Tugas";
+                payType = 'Sisa Pelunasan Tugas';
             } else {
                 payAmount = dp > 0 ? dp : price;
-                payType = dp > 0 ? "Pembayaran DP" : "Pembayaran Full";
+                payType = dp > 0 ? 'Pembayaran DP' : 'Pembayaran Full';
             }
 
             if (payAmount <= 0) {
-                alert("Tagihan ini sudah Lunas!");
+                alert('Tagihan ini sudah Lunas!');
                 return;
             }
 
@@ -1948,18 +1952,24 @@
 
             const dynamicQrisStr = buildDynamicQris(STATIC_QRIS_PAYLOAD, payAmount);
             const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(dynamicQrisStr)}`;
-            
-            const qrisImg = document.getElementById('qrisImage');
-            qrisImg.crossOrigin = 'anonymous';
-            qrisImg.src = qrApiUrl;
-            document.getElementById('qrisInvLabel').innerText = currentOrderForPay.id;
-            document.getElementById('qrisType').innerText = payType;
-            document.getElementById('qrisAmount').innerText = formatRupiah(payAmount);
 
-            document.getElementById('btnDownloadQrisImg').onclick = async function() {
+            const qrisImg = document.getElementById('qrisImage');
+            if (qrisImg) {
+                qrisImg.crossOrigin = 'anonymous';
+                qrisImg.src = qrApiUrl;
+            }
+
+            const invoiceLabel = document.getElementById('qrisInvLabel');
+            const typeLabel = document.getElementById('qrisType');
+            const amountLabel = document.getElementById('qrisAmount');
+            if (invoiceLabel) invoiceLabel.innerText = invoiceId;
+            if (typeLabel) typeLabel.innerText = payType;
+            if (amountLabel) amountLabel.innerText = formatRupiah(payAmount);
+
+            const downloadButton = document.getElementById('btnDownloadQrisImg');
+            if (downloadButton) downloadButton.onclick = async function() {
                 const btn = this;
                 const originalButtonHtml = btn.innerHTML;
-                const invoiceId = String(currentOrderForPay?.id || 'MINPRES-XXX');
                 const safeInvoice = invoiceId.replace(/[^a-z0-9_-]/gi, '-');
                 const safeType = String(payType || 'Pembayaran').replace(/[\s/]+/g, '_');
                 const fileName = `MINPRES_QRIS_${safeInvoice}_${safeType}.png`;
@@ -1979,13 +1989,10 @@
                 };
 
                 const fallbackToPlainQr = async () => {
-                    // Fallback aman: coba unduh QR polos melalui fetch, lalu buka URL QR
-                    // apabila browser/API menolak akses lintas-origin.
                     try {
                         const response = await fetch(qrImageUrl, { mode: 'cors', cache: 'no-store' });
                         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                        const blob = await response.blob();
-                        downloadBlob(blob, `QRIS_${safeInvoice}.png`);
+                        downloadBlob(await response.blob(), `QRIS_${safeInvoice}.png`);
                     } catch (fallbackError) {
                         window.open(qrImageUrl, '_blank', 'noopener');
                     }
@@ -1996,21 +2003,15 @@
 
                 try {
                     const qrImage = new Image();
-                    // Wajib disetel sebelum src agar browser meminta gambar dengan mode CORS.
                     qrImage.crossOrigin = 'anonymous';
                     qrImage.decoding = 'async';
-
                     await new Promise((resolve, reject) => {
                         qrImage.onload = resolve;
                         qrImage.onerror = () => reject(new Error('QR gagal dimuat atau CORS ditolak'));
                         qrImage.src = qrImageUrl;
                     });
+                    if (!qrImage.naturalWidth || !qrImage.naturalHeight) throw new Error('Dimensi QR tidak valid');
 
-                    if (!qrImage.naturalWidth || !qrImage.naturalHeight) {
-                        throw new Error('Dimensi QR tidak valid');
-                    }
-
-                    // Kartu portrait 800px dengan skala 2x untuk hasil PNG yang tajam.
                     const canvas = document.createElement('canvas');
                     canvas.width = 800;
                     canvas.height = 1120;
@@ -2026,16 +2027,12 @@
                         ctx.arcTo(x, y, x + w, y, radius);
                         ctx.closePath();
                         if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-                        if (stroke && lineWidth) {
-                            ctx.lineWidth = lineWidth;
-                            ctx.strokeStyle = stroke;
-                            ctx.stroke();
-                        }
+                        if (stroke && lineWidth) { ctx.lineWidth = lineWidth; ctx.strokeStyle = stroke; ctx.stroke(); }
                     };
 
-                    // Latar kartu dan bayangan brutalist.
+                    // Latar kartu.
                     ctx.fillStyle = '#d8d2c7';
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillRect(0, 0, 800, 1120);
                     ctx.fillStyle = '#000000';
                     ctx.fillRect(58, 58, 700, 1000);
                     ctx.fillStyle = '#fdfbf7';
@@ -2044,7 +2041,7 @@
                     ctx.lineWidth = 10;
                     ctx.strokeRect(42, 42, 700, 1000);
 
-                    // Header kuning.
+                    // Header.
                     ctx.fillStyle = '#FFD800';
                     ctx.fillRect(47, 47, 690, 190);
                     ctx.strokeStyle = '#000000';
@@ -2053,7 +2050,6 @@
                     ctx.moveTo(47, 237);
                     ctx.lineTo(737, 237);
                     ctx.stroke();
-
                     ctx.fillStyle = '#000000';
                     ctx.textAlign = 'left';
                     ctx.font = '900 78px Arial, sans-serif';
@@ -2063,27 +2059,27 @@
                     ctx.font = '700 17px Arial, sans-serif';
                     ctx.fillText('TUGAS BERES, HATI TENANG!', 84, 207);
 
-                    // Label invoice.
-                    roundedRect(82, 270, 636, 64, 8, '#ffffff', '#000000', 5);
+                    // Invoice dan nama pelanggan.
+                    roundedRect(82, 262, 636, 96, 8, '#ffffff', '#000000', 5);
                     ctx.fillStyle = '#000000';
                     ctx.textAlign = 'center';
-                    ctx.font = '800 23px Arial, sans-serif';
-                    ctx.fillText('NOMOR INVOICE', 400, 295);
+                    ctx.font = '800 22px Arial, sans-serif';
+                    ctx.fillText('NOMOR INVOICE', 400, 287);
                     ctx.font = '900 29px Arial, sans-serif';
-                    ctx.fillText(invoiceId, 400, 323);
+                    ctx.fillText(invoiceId, 400, 317);
+                    ctx.font = '700 19px Arial, sans-serif';
+                    const customerLabel = `PELANGGAN: ${customerName}`;
+                    ctx.fillText(customerLabel.length > 48 ? `${customerLabel.slice(0, 45)}...` : customerLabel, 400, 344);
 
-                    ctx.font = '900 31px Arial, sans-serif';
-                    ctx.fillText('SCAN UNTUK PEMBAYARAN', 400, 386);
-
-                    // Bingkai QR putih, dengan area quiet-zone yang cukup.
-                    roundedRect(164, 414, 472, 472, 4, '#ffffff', '#000000', 8);
-                    const qrPadding = 28;
-                    const qrSize = 416;
+                    // QR Code.
+                    ctx.font = '900 29px Arial, sans-serif';
+                    ctx.fillText('SCAN UNTUK PEMBAYARAN', 400, 397);
+                    roundedRect(164, 420, 472, 472, 4, '#ffffff', '#000000', 8);
                     ctx.imageSmoothingEnabled = false;
-                    ctx.drawImage(qrImage, 192, 442, qrSize, qrSize);
+                    ctx.drawImage(qrImage, 192, 448, 416, 416);
                     ctx.imageSmoothingEnabled = true;
 
-                    // Ringkasan tagihan.
+                    // Ringkasan pembayaran.
                     roundedRect(82, 914, 636, 88, 8, '#ffffff', '#000000', 5);
                     ctx.textAlign = 'left';
                     ctx.fillStyle = '#555555';
@@ -2092,7 +2088,6 @@
                     ctx.fillStyle = '#000000';
                     ctx.font = '900 22px Arial, sans-serif';
                     ctx.fillText(String(payType).toUpperCase(), 108, 980);
-
                     ctx.textAlign = 'right';
                     ctx.fillStyle = '#555555';
                     ctx.font = '700 20px Arial, sans-serif';
@@ -2101,7 +2096,7 @@
                     ctx.font = '900 30px Arial, sans-serif';
                     ctx.fillText(formatRupiah(payAmount), 690, 985);
 
-                    // Footer.
+                    // Footer dengan ucapan terima kasih.
                     ctx.fillStyle = '#FFD800';
                     ctx.fillRect(47, 1014, 690, 63);
                     ctx.strokeStyle = '#000000';
@@ -2112,7 +2107,8 @@
                     ctx.font = '800 17px Arial, sans-serif';
                     ctx.fillText('Mendukung GoPay, DANA, OVO, ShopeePay & Semua m-Banking', 392, 1040);
                     ctx.font = '900 18px Arial, sans-serif';
-                    ctx.fillText('• SCAN UNTUK PEMBAYARAN •', 392, 1065);
+                    const thanksText = `TERIMA KASIH, ${customerName.toUpperCase()}!`;
+                    ctx.fillText(thanksText.length > 55 ? 'TERIMA KASIH SUDAH MEMESAN DI MINPRES!' : thanksText, 392, 1065);
 
                     const pngBlob = await new Promise((resolve, reject) => {
                         canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Gagal membuat PNG')), 'image/png', 1);
@@ -2127,12 +2123,14 @@
                 }
             };
 
-            document.getElementById('btnConfirmQrisWa').onclick = function() {
-                const txt = `Halo Admin Joki Minpres!\n\nSaya sudah transfer QRIS sebesar *${formatRupiah(payAmount)}* untuk Invoice *${currentOrderForPay.id}* (${payType}).\n\nBerikut bukti bayarnya:`;
+            const confirmButton = document.getElementById('btnConfirmQrisWa');
+            if (confirmButton) confirmButton.onclick = function() {
+                const txt = `Halo Admin Joki Minpres!\n\nSaya ${customerName} sudah transfer QRIS sebesar *${formatRupiah(payAmount)}* untuk Invoice *${invoiceId}* (${payType}).\n\nBerikut bukti bayarnya:`;
                 window.open(`https://wa.me/6283115784598?text=${encodeURIComponent(txt)}`, '_blank');
             };
 
-            document.getElementById('qrisModal').classList.remove('hidden');
+            const modal = document.getElementById('qrisModal');
+            if (modal) modal.classList.remove('hidden');
         };
 
         window.closeQrisModal = function() {
