@@ -2283,30 +2283,19 @@
 
                     // Tampilkan baris potongan referral jika sudah pernah dapat potongan
                     const refDiscRow = document.getElementById('clientRefDiscountRow');
-                    if (refDisc > 0) {
-                        document.getElementById('clientRefDiscountVal').innerText = `- ${formatRupiah(refDisc)}`;
-                        refDiscRow.classList.remove('hidden');
-                    } else {
-                        refDiscRow.classList.add('hidden');
+                    const refDiscVal = document.getElementById('clientRefDiscountVal');
+                    if (refDiscRow && refDiscVal) {
+                        if (refDisc > 0) {
+                            refDiscVal.innerText = `- ${formatRupiah(refDisc)}`;
+                            refDiscRow.classList.remove('hidden');
+                        } else {
+                            refDiscRow.classList.add('hidden');
+                        }
                     }
 
-                    // Isi kotak Program Referral / Afiliasi Klien
-                    const myRefCode = orderData.refCode || getReferralCode(inputVal);
-                    const myRefCount = orderData.referralCount || 0;
-                    const myRefEarned = orderData.referralEarned || 0;
-                    const myRefCashback = orderData.referralCashback || 0;
-
-                    document.getElementById('clientRefCode').innerText = myRefCode;
-                    document.getElementById('clientRefCount').innerText = `${myRefCount} Orang`;
-                    document.getElementById('clientRefTotalEarned').innerText = formatRupiah(myRefEarned);
-
-                    const cashbackNote = document.getElementById('clientRefCashbackNote');
-                    if (myRefCashback > 0) {
-                        cashbackNote.innerText = `Saldo Bonus/Cashback: ${formatRupiah(myRefCashback)}`;
-                        cashbackNote.classList.remove('hidden');
-                    } else {
-                        cashbackNote.classList.add('hidden');
-                    }
+                    // Bagian tampilan afiliasi sudah dihapus dari halaman pelanggan.
+                    // Data referral tetap disimpan di Firestore untuk kompatibilitas data lama,
+                    // tetapi tidak lagi dirender pada halaman lacak progres.
 
                     const elSisa = document.getElementById('clientSisa');
                     const btnQrisMain = document.getElementById('btnQrisMain');
@@ -2406,6 +2395,7 @@
             } catch (error) {
                 console.error('Tracker invoice gagal dimuat:', error);
                 loading.classList.add('hidden');
+                errorMsg.innerText = 'Terjadi kendala saat memuat data invoice. Coba muat ulang halaman atau hubungi admin.';
                 errorMsg.classList.remove('hidden');
             } finally {
                 trackerRequestInProgress = false;
