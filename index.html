@@ -261,6 +261,69 @@
 }
 </style>
 
+
+<style id="client-download-spacing-and-icon">
+/* Give the final timeline step and the download section a clear visual separation. */
+#timelineContainer {
+  margin-bottom: 30px !important;
+  padding-bottom: 8px;
+}
+#fileDownloadContainer {
+  margin-top: 22px !important;
+}
+#fileDownloadContainer > h4 {
+  margin-bottom: 16px !important;
+  line-height: 1.45;
+}
+
+/* A noticeable but restrained animated download affordance. */
+#clientDownloadFiles .client-file-download {
+  min-height: 46px;
+  padding: 7px 15px;
+  gap: 10px;
+  border-radius: 11px;
+  box-shadow: 3px 3px 0 #111;
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+#clientDownloadFiles .client-file-download:hover {
+  transform: translateY(-2px);
+  box-shadow: 4px 5px 0 #111;
+  filter: brightness(1.04);
+}
+#clientDownloadFiles .download-icon-bubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  border: 2px solid #111;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 14px;
+}
+#clientDownloadFiles .download-icon-bubble i {
+  animation: minpres-download-bob 1.35s ease-in-out infinite;
+}
+#clientDownloadFiles .download-button-label {
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+@keyframes minpres-download-bob {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #clientDownloadFiles .download-icon-bubble i { animation: none; }
+  #clientDownloadFiles .client-file-download { transition: none; }
+}
+@media (max-width: 520px) {
+  #fileDownloadContainer { margin-top: 18px !important; }
+  #timelineContainer { margin-bottom: 24px !important; }
+  #clientDownloadFiles .client-file-download { min-height: 44px; }
+}
+</style>
+
 </head>
 <body class="text-black font-sans antialiased overflow-x-hidden selection:bg-brand-yellow selection:text-black">
 
@@ -484,12 +547,12 @@
                     </div>
 
                     <!-- Timeline -->
-                    <div id="timelineContainer" class="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-1 before:bg-black">
+                    <div id="timelineContainer" class="space-y-6 relative mb-6 pb-3 before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-1 before:bg-black">
                         <!-- Konten timeline masuk dari JS -->
                     </div>
 
                     <!-- TOMBOL DOWNLOAD: MUNCUL HANYA JIKA LUNAS (SISA <= 0 ATAU STEP 4) DAN ADA LINK FILE -->
-                    <div id="fileDownloadContainer" class="hidden mb-8">
+                    <div id="fileDownloadContainer" class="hidden mt-4 mb-8">
                         <h4 class="font-black uppercase text-center mb-3">Tugas Selesai & Lunas! 🎉</h4>
                         <div id="downloadFormatPicker" class="mb-3">
                             <label for="clientDownloadFormat" class="block text-sm font-black text-center mb-2">PILIH FORMAT DOWNLOAD</label>
@@ -3459,7 +3522,8 @@
                                 ${optionHtml}
                             </select>
                             <button type="button" class="client-file-download inline-flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-black rounded-lg bg-brand-green text-black font-black text-sm shadow-brutal-sm hover:-translate-y-0.5 active:scale-95 transition-all">
-                                <i class="fa-solid fa-cloud-arrow-down text-base"></i><span>Unduh</span>
+                                <span class="download-icon-bubble" aria-hidden="true"><i class="fa-solid fa-cloud-arrow-down"></i></span>
+                                <span class="download-button-label">Unduh File</span>
                             </button>
                         </div>
                     </div>`;
