@@ -183,6 +183,84 @@
 }
 </style>
 
+
+<style id="client-download-layout-polish">
+/* Customer download list: metadata first, controls neatly aligned below. */
+#clientDownloadFiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+#clientDownloadFiles .client-download-file {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 2px solid #111;
+  border-radius: 12px;
+  background: #fff;
+}
+#clientDownloadFiles .client-download-file .file-meta {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+#clientDownloadFiles .client-download-file .file-meta > div:first-child {
+  min-width: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+#clientDownloadFiles .client-download-file .file-meta > div:last-child {
+  margin-top: 5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#clientDownloadFiles .client-download-file > .flex {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+#clientDownloadFiles .client-download-file .client-file-format {
+  flex: 0 1 170px;
+  width: auto;
+  min-width: 145px;
+  min-height: 42px;
+  box-sizing: border-box;
+}
+#clientDownloadFiles .client-download-file .client-file-download {
+  flex: 0 0 auto;
+  min-height: 42px;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  #clientDownloadFiles .client-download-file {
+    padding: 12px;
+  }
+  #clientDownloadFiles .client-download-file > .flex {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  #clientDownloadFiles .client-download-file .client-file-format,
+  #clientDownloadFiles .client-download-file .client-file-download {
+    width: 100%;
+    min-width: 0;
+  }
+}
+</style>
+
 </head>
 <body class="text-black font-sans antialiased overflow-x-hidden selection:bg-brand-yellow selection:text-black">
 
