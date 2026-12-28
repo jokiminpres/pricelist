@@ -384,6 +384,12 @@
                         <p class="font-bold text-sm text-gray-800">Silakan lakukan pelunasan sisa tagihan via QRIS di atas untuk membuka tombol download file tugasmu.</p>
                     </div>
 
+                    <!-- PESAN FALLBACK -->
+                    <div id="fallbackSelesai" class="hidden bg-brand-green border-4 border-black p-4 rounded-xl shadow-brutal-sm mb-8 text-center">
+                        <h4 class="font-black uppercase text-xl mb-1">Tugas Selesai & Lunas! 🎉</h4>
+                        <p class="font-bold text-sm">File tugas kamu telah kami kirimkan via pesan WhatsApp.</p>
+                    </div>
+
                     <!-- TOMBOL DOWNLOAD: MUNCUL HANYA JIKA LUNAS (SISA <= 0 ATAU STEP 4) DAN ADA LINK FILE -->
                     <div id="fileDownloadContainer" class="hidden mb-8">
                         <h4 class="font-black uppercase text-center mb-3">Tugas Selesai & Lunas! 🎉</h4>
@@ -393,8 +399,12 @@
                             </select>
                             <p id="downloadFormatHint" class="text-xs text-gray-500 text-center font-semibold mt-2">Pilih format file sesuai kebutuhanmu</p>
                         </div>
-                        <a href="#" id="btnDownloadClient" target="_blank" rel="noopener" class="block w-full bg-brand-green text-black text-center font-black text-xl py-4 border-4 border-black rounded-xl shadow-brutal hover:-translate-y-1 hover:shadow-brutal-hover active:scale-95 transition-all">
-                            <i class="fa-solid fa-cloud-arrow-down mr-2 animate-bounce"></i> DOWNLOAD FILE TUGAS
+                        <a href="#" id="btnDownloadClient" target="_blank" rel="noopener" class="group block w-full bg-brand-green text-black text-center font-black text-lg sm:text-xl py-4 px-4 border-4 border-black rounded-xl shadow-brutal hover:-translate-y-1 hover:shadow-brutal-hover active:scale-95 transition-all">
+                            <span class="inline-flex items-center justify-center gap-3">
+                                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-black text-brand-green group-hover:scale-110 transition-transform"><i class="fa-solid fa-file-arrow-down text-xl"></i></span>
+                                <span>DOWNLOAD FILE TUGAS</span>
+                                <i class="fa-solid fa-arrow-right-long group-hover:translate-x-1 transition-transform"></i>
+                            </span>
                         </a>
 
                         <!-- TIP SUKARELA UNTUK TIM JOKI -->
@@ -413,12 +423,6 @@
                             </div>
                             <p class="text-[11px] text-gray-500 font-semibold mt-2">Tip sepenuhnya opsional. Isi nominal sesuai keinginanmu; QRIS akan dibuat sesuai nominal tersebut.</p>
                         </div>
-                    </div>
-
-                    <!-- PESAN FALLBACK -->
-                    <div id="fallbackSelesai" class="hidden bg-brand-green border-4 border-black p-4 rounded-xl shadow-brutal-sm mb-8 text-center">
-                        <h4 class="font-black uppercase text-xl mb-1">Tugas Selesai & Lunas! 🎉</h4>
-                        <p class="font-bold text-sm">File tugas kamu telah kami kirimkan via pesan WhatsApp.</p>
                     </div>
 
                     <!-- Countdown Kotak -->
@@ -3376,8 +3380,8 @@
                             <select class="client-file-format min-w-0 flex-1 sm:flex-none bg-white text-black font-bold text-sm p-2 border-2 border-black rounded-lg" aria-label="Format download ${safeName}">
                                 ${optionHtml}
                             </select>
-                            <button type="button" class="client-file-download inline-flex items-center justify-center px-4 py-2 border-2 border-black rounded-lg bg-brand-green text-black font-black text-sm">
-                                <i class="fa-solid fa-download mr-2"></i>Download
+                            <button type="button" class="client-file-download inline-flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-black rounded-lg bg-brand-green text-black font-black text-sm shadow-brutal-sm hover:-translate-y-0.5 active:scale-95 transition-all">
+                                <i class="fa-solid fa-cloud-arrow-down text-base"></i><span>Unduh</span>
                             </button>
                         </div>
                     </div>`;
