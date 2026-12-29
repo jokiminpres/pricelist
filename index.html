@@ -370,7 +370,7 @@
         var c=document.getElementById('xmas-stars'),g=c.getContext('2d'),
             still=matchMedia('(prefers-reduced-motion: reduce)').matches,
             warna=['255,190,11','255,159,28','255,214,90','120,170,255'],
-            W,H,stars=[],last=0,
+            W,H,stars=[],last=0,halus=window.scrollY,
             jatuh=[0.8,1.6,2.6].map(function(w){return {next:w,s:null}});
         function acak(a,b){return a+Math.random()*(b-a)}
         function resize(){
@@ -391,10 +391,19 @@
         }
         function draw(t,dt){
             g.clearRect(0,0,W,H);
+            var sisa=still?0:window.scrollY-halus;
+            halus+=sisa*(1-Math.exp(-4*dt));
+            var laju=Math.max(-1,Math.min(1,sisa/500));
             stars.forEach(function(s){
-                s.y+=s.v*dt;if(s.y>H+20){s.y=-20;s.x=acak(0,W);}
-                var k=.5+.5*Math.sin(t*s.f+s.p);
-                star(s.x,s.y,s.r*(.6+.4*k),s.k,.2+.75*k*k);
+                s.y+=s.v*dt;
+                var dalam=.12+s.r/30,L=H+40,
+                    y=(((s.y-(still?0:halus)*dalam+20)%L)+L)%L-20,
+                    k=.5+.5*Math.sin(t*s.f+s.p),ekor=laju*dalam*120;
+                if(Math.abs(ekor)>2){
+                    g.strokeStyle='rgba('+s.k+',.35)';g.lineWidth=1.5;g.lineCap='round';
+                    g.beginPath();g.moveTo(s.x,y);g.lineTo(s.x,y+ekor);g.stroke();
+                }
+                star(s.x,y,s.r*(.6+.4*k)*(1+Math.abs(laju)*.35),s.k,.2+.75*k*k);
             });
         }
         function loop(now){
@@ -434,6 +443,91 @@
         btn.addEventListener('click',close);
         document.addEventListener('keydown',key);
         btn.focus();
+    })();
+    </script>
+    <button type="button" id="xmas-music" aria-pressed="false" style="position:fixed;left:16px;bottom:16px;z-index:90" class="bg-brand-yellow border-2 border-black shadow-brutal-sm px-4 py-2 font-black">&#9835; Putar Lagu</button>
+    <script>
+    (function(){
+        var btn=document.getElementById('xmas-music'),ac=null,timer=null;
+        // Jingle Bells (1857): [frekuensi nada, jumlah ketukan]
+        var C=523.25,D=587.33,E=659.25,F=698.46,G=783.99;
+        var g=392,a=440,b=493.88,H=880;
+        var bait=[[g,1],[E,1],[D,1],[C,1],[g,3],[g,.5],[g,.5],[g,1],[E,1],[D,1],[C,1],[a,4],
+                  [a,1],[F,1],[E,1],[D,1],[b,4],[G,1],[G,1],[F,1],[D,1],[E,4],
+                  [g,1],[E,1],[D,1],[C,1],[g,4],[g,1],[E,1],[D,1],[C,1],[a,3],[a,1],
+                  [a,1],[F,1],[E,1],[D,1],[G,1],[G,1],[G,1],[G,1],[H,1],[G,1],[F,1],[D,1],[C,2],[G,2]];
+        var lagu=[[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
+                  [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],
+                  [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
+                  [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[C,4]];
+        var K=.3,bising=null;
+        function nada(f,t,pjg,vol,tipe,serang){
+            var o=ac.createOscillator(),v=ac.createGain();
+            o.type=tipe||'sine';o.frequency.value=f;
+            v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+(serang||.008));
+            v.gain.exponentialRampToValueAtTime(.0001,t+pjg);
+            o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+pjg+.02);
+        }
+        function gemerincing(t,vol){
+            var src=ac.createBufferSource(),hp=ac.createBiquadFilter(),v=ac.createGain();
+            src.buffer=bising;hp.type='highpass';hp.frequency.value=6500;
+            v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+.09);
+            src.connect(hp);hp.connect(v);v.connect(ac.destination);src.start(t);src.stop(t+.1);
+        }
+        function kick(t){
+            var o=ac.createOscillator(),v=ac.createGain();
+            o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+            v.gain.setValueAtTime(.3,t);v.gain.exponentialRampToValueAtTime(.0001,t+.18);
+            o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+.2);
+        }
+        function snare(t){
+            var src=ac.createBufferSource(),bp=ac.createBiquadFilter(),v=ac.createGain();
+            src.buffer=bising;bp.type='bandpass';bp.frequency.value=1800;
+            v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.0001,t+.09);
+            src.connect(bp);bp.connect(v);v.connect(ac.destination);src.start(t);src.stop(t+.1);
+        }
+        function main(){
+            var mulai=ac.currentTime+.1,t=mulai,i,j;
+            if(!bising||bising.sampleRate!==ac.sampleRate){
+                bising=ac.createBuffer(1,ac.sampleRate*.1,ac.sampleRate);
+                var d=bising.getChannelData(0);for(i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+            }
+            // piano (melodi) dan denting lonceng di bagian kedua
+            bait.concat(lagu).forEach(function(n,idx){
+                var d=n[1]*K,ekor=Math.max(d,K)+.9;
+                [[1,.13],[2,.05],[3,.02],[4,.01]].forEach(function(h,m){
+                    nada(n[0]*h[0],t,ekor/(1+m*.6),h[1]);
+                });
+                if(idx>=bait.length)nada(n[0]*2,t,.6,.03);
+                t+=d;
+            });
+            // bass, akor, dan lonceng kereta per birama
+            var akor={C:[130.81,261.63,329.63,392],F:[174.61,261.63,349.23,440],D:[146.83,293.66,369.99,440],G:[196,293.66,392,493.88]};
+            ('CCCFFGGCCCCFFCGC'+'CCCCFCDGCCCCFCGC').split('').forEach(function(k,bar){
+                var c=akor[k],w=mulai+bar*4*K;
+                nada(c[0],w,K*1.8,.16,'triangle',.02);
+                nada(c[0]*1.5,w+2*K,K*1.8,.12,'triangle',.02);
+                [1,3].forEach(function(x){
+                    for(j=1;j<4;j++)nada(c[j],w+x*K,K*.9,.025,'triangle',.03);
+                });
+                for(j=1;j<4;j++)nada(c[j]*2,w,K*4.2,.012,'triangle',.45);
+                kick(w);kick(w+2*K);snare(w+K);snare(w+3*K);
+                for(j=0;j<8;j++)gemerincing(w+j*K/2,j%2?.035:.07);
+            });
+            [130.81,261.63,329.63,392,523.25,1046.5].forEach(function(f){nada(f,t,2.6,.05,'triangle',.02);});
+            kick(t);gemerincing(t,.1);
+            timer=setTimeout(toggle,(t-ac.currentTime+3)*1000);
+        }
+        function toggle(){
+            if(ac){clearTimeout(timer);ac.close();ac=null;}
+            else{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();ac.resume();main();}
+            btn.innerHTML=ac?'&#10074;&#10074; Matikan Lagu':'&#9835; Putar Lagu';
+            btn.setAttribute('aria-pressed',String(!!ac));
+        }
+        btn.addEventListener('click',toggle);
+        // lagu mulai saat pop-up ditutup
+        var x=document.getElementById('xmas-close');
+        if(x)x.addEventListener('click',function(){if(!ac)toggle();});
     })();
     </script>
     <!-- ===== TAMBAHAN SPESIAL NATAL (selesai) ===== -->
