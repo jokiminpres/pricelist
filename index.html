@@ -367,6 +367,7 @@
 
     <script>
     (function(){
+        if(location.hash==='#admin')return;
         var c=document.getElementById('xmas-stars'),g=c.getContext('2d'),
             still=matchMedia('(prefers-reduced-motion: reduce)').matches,
             warna=['255,190,11','255,159,28','255,214,90','120,170,255'],
@@ -437,6 +438,8 @@
     <script>
     (function(){
         var pop=document.getElementById('xmas-popup'),btn=document.getElementById('xmas-close'),root=document.documentElement;
+        // panel admin: tanpa pop-up, halaman tidak dikunci
+        if(location.hash==='#admin'){pop.remove();return;}
         function close(){pop.remove();root.style.overflow='';document.removeEventListener('keydown',key);}
         function key(e){if(e.key==='Escape')close();}
         root.style.overflow='hidden';
