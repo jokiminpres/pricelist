@@ -448,7 +448,7 @@
     <button type="button" id="xmas-music" aria-pressed="false" style="position:fixed;left:16px;bottom:16px;z-index:90" class="bg-brand-yellow border-2 border-black shadow-brutal-sm px-4 py-2 font-black">&#9835; Putar Lagu</button>
     <script>
     (function(){
-        var btn=document.getElementById('xmas-music'),ac=null,timer=null;
+        var btn=document.getElementById('xmas-music'),ac=null,keluar=null,nyata=null,jadi=null,Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
         // Jingle Bells (1857): [frekuensi nada, jumlah ketukan]
         var C=523.25,D=587.33,E=659.25,F=698.46,G=783.99;
         var g=392,a=440,b=493.88,H=880;
@@ -466,25 +466,25 @@
             o.type=tipe||'sine';o.frequency.value=f;
             v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+(serang||.008));
             v.gain.exponentialRampToValueAtTime(.0001,t+pjg);
-            o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+pjg+.02);
+            o.connect(v);v.connect(keluar);o.start(t);o.stop(t+pjg+.02);
         }
         function gemerincing(t,vol){
             var src=ac.createBufferSource(),hp=ac.createBiquadFilter(),v=ac.createGain();
             src.buffer=bising;hp.type='highpass';hp.frequency.value=6500;
             v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+.09);
-            src.connect(hp);hp.connect(v);v.connect(ac.destination);src.start(t);src.stop(t+.1);
+            src.connect(hp);hp.connect(v);v.connect(keluar);src.start(t);src.stop(t+.1);
         }
         function kick(t){
             var o=ac.createOscillator(),v=ac.createGain();
             o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
             v.gain.setValueAtTime(.3,t);v.gain.exponentialRampToValueAtTime(.0001,t+.18);
-            o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+.2);
+            o.connect(v);v.connect(keluar);o.start(t);o.stop(t+.2);
         }
         function snare(t){
             var src=ac.createBufferSource(),bp=ac.createBiquadFilter(),v=ac.createGain();
             src.buffer=bising;bp.type='bandpass';bp.frequency.value=1800;
             v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.0001,t+.09);
-            src.connect(bp);bp.connect(v);v.connect(ac.destination);src.start(t);src.stop(t+.1);
+            src.connect(bp);bp.connect(v);v.connect(keluar);src.start(t);src.stop(t+.1);
         }
         function main(){
             var mulai=ac.currentTime+.1,t=mulai,i,j;
@@ -516,18 +516,42 @@
             });
             [130.81,261.63,329.63,392,523.25,1046.5].forEach(function(f){nada(f,t,2.6,.05,'triangle',.02);});
             kick(t);gemerincing(t,.1);
-            timer=setTimeout(toggle,(t-ac.currentTime+3)*1000);
+        }
+        // rakit seluruh lagu sekali jadi, supaya tidak putus-putus di HP
+        function rakit(){
+            return new Promise(function(ok,gagal){
+                ac=new Offline(1,44100*42,44100);
+                var batas=ac.createDynamicsCompressor();batas.connect(ac.destination);
+                keluar=ac.createGain();keluar.gain.value=.7;keluar.connect(batas);
+                main();
+                ac.oncomplete=function(e){ok(e.renderedBuffer)};
+                var r=ac.startRendering();if(r&&r.catch)r.catch(gagal);
+            });
+        }
+        function label(teks,aktif){btn.innerHTML=teks;btn.setAttribute('aria-pressed',String(aktif));}
+        function stop(){
+            if(nyata){nyata.close();nyata=null;}
+            label('&#9835; Putar Lagu',false);
         }
         function toggle(){
-            if(ac){clearTimeout(timer);ac.close();ac=null;}
-            else{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();ac.resume();main();}
-            btn.innerHTML=ac?'&#10074;&#10074; Matikan Lagu':'&#9835; Putar Lagu';
-            btn.setAttribute('aria-pressed',String(!!ac));
+            if(nyata){stop();return;}
+            var A=window.AudioContext||window.webkitAudioContext;if(!A||!Offline)return;
+            var ini=nyata=new A();ini.resume();
+            label('Memuat lagu...',true);
+            jadi=jadi||rakit();
+            jadi.then(function(rekaman){
+                if(nyata!==ini)return;
+                var src=ini.createBufferSource();src.buffer=rekaman;src.connect(ini.destination);
+                src.onended=function(){if(nyata===ini)stop();};
+                src.start();
+                label('&#10074;&#10074; Matikan Lagu',true);
+            }).catch(function(){jadi=null;stop();});
         }
+        if(Offline)setTimeout(function(){jadi=jadi||rakit();jadi.catch(function(){jadi=null;});},300);
         btn.addEventListener('click',toggle);
         // lagu mulai saat pop-up ditutup
         var x=document.getElementById('xmas-close');
-        if(x)x.addEventListener('click',function(){if(!ac)toggle();});
+        if(x)x.addEventListener('click',function(){if(!nyata)toggle();});
     })();
     </script>
     <!-- ===== TAMBAHAN SPESIAL NATAL (selesai) ===== -->
