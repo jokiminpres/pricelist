@@ -358,6 +358,86 @@
         </div>
     </div>
 
+    <!-- ===== TAMBAHAN SPESIAL NATAL (mulai) ===== -->
+    <style>
+        #xmas-stars{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:101}
+    </style>
+
+    <canvas id="xmas-stars" aria-hidden="true"></canvas>
+
+    <script>
+    (function(){
+        var c=document.getElementById('xmas-stars'),g=c.getContext('2d'),
+            still=matchMedia('(prefers-reduced-motion: reduce)').matches,
+            warna=['255,190,11','255,159,28','255,214,90','120,170,255'],
+            W,H,stars=[],last=0,
+            jatuh=[0.8,1.6,2.6].map(function(w){return {next:w,s:null}});
+        function acak(a,b){return a+Math.random()*(b-a)}
+        function resize(){
+            var d=window.devicePixelRatio||1;W=innerWidth;H=innerHeight;
+            c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+            var n=Math.min(60,Math.round(W*H/18000));
+            stars=[];
+            for(var i=0;i<n;i++)stars.push({x:acak(0,W),y:acak(0,H),r:i%8?acak(3,7):acak(9,13),f:acak(.8,2),p:acak(0,6.3),v:acak(4,12),k:warna[i%4]});
+            if(still)draw(0,0);
+        }
+        function star(x,y,r,k,o){
+            var h=g.createRadialGradient(x,y,0,x,y,r*2);
+            h.addColorStop(0,'rgba('+k+','+o*.45+')');h.addColorStop(1,'rgba('+k+',0)');
+            g.fillStyle=h;g.beginPath();g.arc(x,y,r*2,0,6.3);g.fill();
+            g.fillStyle='rgba('+k+','+o+')';g.beginPath();g.moveTo(x,y-r);
+            g.quadraticCurveTo(x,y,x+r,y);g.quadraticCurveTo(x,y,x,y+r);
+            g.quadraticCurveTo(x,y,x-r,y);g.quadraticCurveTo(x,y,x,y-r);g.fill();
+        }
+        function draw(t,dt){
+            g.clearRect(0,0,W,H);
+            stars.forEach(function(s){
+                s.y+=s.v*dt;if(s.y>H+20){s.y=-20;s.x=acak(0,W);}
+                var k=.5+.5*Math.sin(t*s.f+s.p);
+                star(s.x,s.y,s.r*(.6+.4*k),s.k,.2+.75*k*k);
+            });
+        }
+        function loop(now){
+            var t=now/1000,dt=Math.min(t-last,.05);last=t;
+            draw(t,dt);
+            jatuh.forEach(function(j,i){
+                if(!j.s&&t>j.next)j.s={x:W*(.25+.28*i)+acak(0,W*.2),y:acak(0,H*.35),l:1};
+                var m=j.s;if(!m)return;
+                m.x-=520*dt;m.y+=260*dt;m.l-=dt;
+                var o=Math.max(0,Math.sin(m.l*Math.PI)),e=g.createLinearGradient(m.x,m.y,m.x+110,m.y-55);
+                e.addColorStop(0,'rgba(255,180,0,'+o+')');e.addColorStop(1,'rgba(255,180,0,0)');
+                g.strokeStyle=e;g.lineWidth=2.5;g.lineCap='round';
+                g.beginPath();g.moveTo(m.x,m.y);g.lineTo(m.x+110,m.y-55);g.stroke();
+                star(m.x,m.y,7,warna[0],o);
+                if(m.l<=0){j.s=null;j.next=t+acak(2,4);}
+            });
+            requestAnimationFrame(loop);
+        }
+        addEventListener('resize',resize);resize();
+        if(!still)requestAnimationFrame(loop);
+    })();
+    </script>
+    <div id="xmas-popup" role="dialog" aria-modal="true" aria-labelledby="xmas-popup-title" style="position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,15,40,.85)">
+        <div class="relative w-full max-w-md bg-white border-4 border-black shadow-brutal p-8 text-center">
+            <button type="button" id="xmas-close" aria-label="Tutup" class="absolute top-2 right-2 w-10 h-10 bg-brand-yellow border-2 border-black text-2xl font-black leading-none">&times;</button>
+            <p class="font-bold uppercase tracking-widest text-sm mt-4">Joki Kilat Minpres mengucapkan</p>
+            <h2 id="xmas-popup-title" class="text-3xl font-black uppercase mt-3">Selamat Natal<br>&amp; Tahun Baru 2027</h2>
+            <p class="font-medium mt-4">Semoga damai Natal menyertai, dan tahun yang baru membawa kelancaran untuk setiap tugas dan studimu.</p>
+        </div>
+    </div>
+    <script>
+    (function(){
+        var pop=document.getElementById('xmas-popup'),btn=document.getElementById('xmas-close'),root=document.documentElement;
+        function close(){pop.remove();root.style.overflow='';document.removeEventListener('keydown',key);}
+        function key(e){if(e.key==='Escape')close();}
+        root.style.overflow='hidden';
+        btn.addEventListener('click',close);
+        document.addEventListener('keydown',key);
+        btn.focus();
+    })();
+    </script>
+    <!-- ===== TAMBAHAN SPESIAL NATAL (selesai) ===== -->
+
     <!-- Hero Section -->
     <section class="py-12 md:py-20 px-4 relative">
         <div class="absolute top-20 left-10 text-4xl animate-float opacity-50 hidden md:block">📝</div>
