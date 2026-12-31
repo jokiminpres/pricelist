@@ -1757,36 +1757,60 @@
             </div>
 
             <!-- DATABASE CUSTOMER: TERINTEGRASI DI DALAM ADMIN PANEL -->
-            <section id="adminCustomerPanel" class="hidden flex-1 w-full max-w-7xl mx-auto p-4 lg:p-10 flex-col gap-6 lg:gap-8">
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                    <div>
-                        <p class="text-xs font-black tracking-[.2em] text-brand-yellow uppercase">Customer relationship management</p>
-                        <h2 class="text-2xl sm:text-3xl font-black mt-1">Database Customer</h2>
-                        <p class="text-sm text-gray-500 mt-2 max-w-2xl">Identitas customer ditentukan berdasarkan nomor WhatsApp yang sudah dinormalisasi, bukan nama pada invoice.</p>
-                    </div>
-                    <div class="flex gap-2">
-                        <button id="crmBackToDashboard" type="button" class="px-4 py-3 rounded-lg bg-gray-100 hover:bg-gray-200 text-black font-black text-sm border border-gray-200"><i class="fa-solid fa-arrow-left mr-2"></i>Dashboard</button>
-                        <button id="crmExportButton" type="button" class="px-4 py-3 rounded-lg bg-brand-green hover:opacity-90 text-black font-black text-sm border-2 border-black"><i class="fa-solid fa-file-csv mr-2"></i>Export CSV</button>
+            <section id="adminCustomerPanel" class="hidden flex-1 w-full max-w-[1440px] mx-auto p-4 lg:p-8 flex-col gap-6">
+                <div class="rounded-2xl bg-[#171923] text-white p-6 lg:p-8 relative overflow-hidden shadow-xl">
+                    <div class="absolute -right-10 -top-16 w-56 h-56 rounded-full bg-brand-yellow opacity-10 blur-2xl pointer-events-none"></div>
+                    <div class="absolute right-16 -bottom-24 w-48 h-48 rounded-full bg-brand-green opacity-10 blur-2xl pointer-events-none"></div>
+                    <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                        <div>
+                            <div class="flex items-center gap-2 text-brand-yellow text-xs font-black tracking-[.18em] uppercase mb-3"><i class="fa-solid fa-users"></i> Minpres workspace</div>
+                            <h2 class="text-2xl lg:text-3xl font-black tracking-tight">Customer Management</h2>
+                            <p class="text-sm text-gray-300 mt-2">Kelola relasi dan lihat riwayat frekuensi order customer Minpres.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="crmBackToDashboard" type="button" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm border border-white/15 transition"><i class="fa-solid fa-arrow-left mr-2"></i>Dashboard</button>
+                            <button id="crmExportButton" type="button" class="px-4 py-3 rounded-xl bg-brand-yellow hover:brightness-95 text-black font-black text-sm transition shadow-lg"><i class="fa-solid fa-download mr-2"></i>Export data</button>
+                        </div>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="bg-white rounded-xl p-5 shadow-md border-l-4 border-brand-yellow"><p class="text-xs font-black uppercase tracking-wide text-gray-500">Total customer unik</p><p id="crmTotalCustomers" class="text-3xl font-black mt-2">—</p><p class="text-xs text-gray-400 mt-1">Berdasarkan nomor WhatsApp</p></div>
-                    <div class="bg-white rounded-xl p-5 shadow-md border-l-4 border-brand-green"><p class="text-xs font-black uppercase tracking-wide text-gray-500">Repeat customer</p><p id="crmRepeatCustomers" class="text-3xl font-black text-green-700 mt-2">—</p><p class="text-xs text-gray-400 mt-1">Pernah order lebih dari sekali</p></div>
-                    <div class="bg-white rounded-xl p-5 shadow-md border-l-4 border-brand-blue"><p class="text-xs font-black uppercase tracking-wide text-gray-500">Total order tercatat</p><p id="crmTotalOrders" class="text-3xl font-black text-blue-700 mt-2">—</p><p class="text-xs text-gray-400 mt-1">Jumlah invoice dengan nomor valid</p></div>
-                </div>
-                <div class="bg-white rounded-xl shadow-md border border-gray-200 p-4 sm:p-5">
-                    <div class="flex flex-col lg:flex-row gap-3">
-                        <label class="relative flex-1"><span class="sr-only">Cari customer</span><i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i><input id="crmSearchInput" type="search" placeholder="Cari nama atau nomor WhatsApp..." class="w-full border-2 border-gray-200 rounded-lg pl-11 pr-4 py-3 font-semibold focus:outline-none focus:border-black"></label>
-                        <select id="crmSortSelect" class="border-2 border-gray-200 rounded-lg px-4 py-3 font-bold bg-white"><option value="orders-desc">Order terbanyak</option><option value="orders-asc">Order paling sedikit</option><option value="name-asc">Nama A–Z</option></select>
-                        <select id="crmSegmentSelect" class="border-2 border-gray-200 rounded-lg px-4 py-3 font-bold bg-white"><option value="all">Semua customer</option><option value="repeat">Repeat customer</option><option value="once">Baru 1 kali order</option></select>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex items-center justify-between">
+                        <div><p class="text-xs font-bold text-gray-500">TOTAL CUSTOMER</p><p id="crmTotalCustomers" class="text-3xl font-black text-gray-900 mt-2">—</p><p class="text-xs text-gray-400 mt-1">Customer teridentifikasi</p></div>
+                        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl"><i class="fa-solid fa-users"></i></div>
                     </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 mt-4"><p id="crmResultCount" class="text-sm font-bold text-gray-500">Memuat data customer...</p><p class="text-xs text-gray-400"><i class="fa-solid fa-arrows-rotate mr-1"></i>Sinkron otomatis dari invoice</p></div>
-                    <div class="overflow-x-auto mt-3"><table class="w-full min-w-[700px] text-left"><thead><tr class="bg-gray-100 text-gray-600 text-[11px] tracking-wide"><th class="p-3 rounded-l-lg font-black">CUSTOMER</th><th class="p-3 font-black">NOMOR WHATSAPP (ID UTAMA)</th><th class="p-3 text-center font-black">TOTAL ORDER</th><th class="p-3 text-center font-black">SEGMENT</th><th class="p-3 text-center rounded-r-lg font-black">AKSI</th></tr></thead><tbody id="crmCustomerRows" class="divide-y divide-gray-100"></tbody></table></div>
-                    <div id="crmEmptyState" class="hidden py-12 text-center text-gray-400"><i class="fa-solid fa-address-book text-4xl"></i><p class="font-black mt-3">Customer tidak ditemukan</p><p class="text-sm mt-1">Coba kata kunci atau filter lain.</p></div>
-                    <div id="crmLoadingState" class="py-12 text-center text-gray-400"><i class="fa-solid fa-spinner fa-spin text-2xl"></i><p class="font-bold mt-3">Mengambil data invoice...</p></div>
-                    <p id="crmDataError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3 mt-4"></p>
+                    <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex items-center justify-between">
+                        <div><p class="text-xs font-bold text-gray-500">CUSTOMER BERULANG</p><p id="crmRepeatCustomers" class="text-3xl font-black text-gray-900 mt-2">—</p><p class="text-xs text-gray-400 mt-1">Sudah order lebih dari sekali</p></div>
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl"><i class="fa-solid fa-repeat"></i></div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm flex items-center justify-between sm:col-span-2 xl:col-span-1">
+                        <div><p class="text-xs font-bold text-gray-500">TOTAL ORDER</p><p id="crmTotalOrders" class="text-3xl font-black text-gray-900 mt-2">—</p><p class="text-xs text-gray-400 mt-1">Akumulasi invoice customer</p></div>
+                        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl"><i class="fa-solid fa-receipt"></i></div>
+                    </div>
                 </div>
-                <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 sm:p-5 text-sm"><h3 class="font-black text-yellow-900"><i class="fa-solid fa-lightbulb mr-2"></i>Cara penghitungan customer</h3><ul class="text-yellow-900/80 list-disc pl-5 mt-2 space-y-1"><li>Nomor 08xxx, 8xxx, +62xxx, dan 62xxx dinormalisasi ke format 62xxx.</li><li>Nomor WhatsApp yang sama dihitung sebagai satu customer meskipun nama invoice berbeda.</li><li>Nama yang ditampilkan adalah nama invoice yang paling sering digunakan; jika jumlahnya sama, nama terbaru dipilih.</li><li>Jumlah order dihitung dari jumlah dokumen invoice, bukan jumlah pembayaran atau anggota split-bill.</li><li>Tombol WhatsApp membuka draft penawaran dan pesan tetap dikirim manual oleh admin.</li></ul></div>
+
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div class="p-5 lg:p-6 border-b border-gray-100">
+                        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                            <div><h3 class="text-lg font-black text-gray-900">Daftar customer</h3><p class="text-sm text-gray-500 mt-1">Temukan customer dan hubungi langsung melalui WhatsApp.</p></div>
+                            <div class="flex flex-col sm:flex-row gap-2 xl:min-w-[620px]">
+                                <label class="relative flex-1"><span class="sr-only">Cari customer</span><i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i><input id="crmSearchInput" type="search" placeholder="Cari nama atau nomor WhatsApp" class="w-full border border-gray-200 bg-gray-50 rounded-xl pl-10 pr-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-yellow focus:border-transparent"></label>
+                                <select id="crmSegmentSelect" class="border border-gray-200 bg-gray-50 rounded-xl px-3 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-yellow"><option value="all">Semua customer</option><option value="repeat">Repeat customer</option><option value="once">1 kali order</option></select>
+                                <select id="crmSortSelect" class="border border-gray-200 bg-gray-50 rounded-xl px-3 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-yellow"><option value="orders-desc">Order terbanyak</option><option value="orders-asc">Order paling sedikit</option><option value="name-asc">Nama A–Z</option></select>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mt-5"><p id="crmResultCount" class="text-sm font-bold text-gray-700">Memuat data customer...</p><span class="inline-flex items-center gap-2 text-xs text-gray-400"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Sinkronisasi data aktif</span></div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[680px] text-left">
+                            <thead><tr class="bg-[#f7f8fa] text-[10px] text-gray-500 tracking-[.12em]"><th class="px-5 py-4 font-black">CUSTOMER</th><th class="px-5 py-4 font-black">NOMOR WHATSAPP</th><th class="px-5 py-4 font-black text-center">TOTAL ORDER</th><th class="px-5 py-4 font-black">TIPE CUSTOMER</th><th class="px-5 py-4 font-black text-right">AKSI</th></tr></thead>
+                            <tbody id="crmCustomerRows" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                    <div id="crmEmptyState" class="hidden py-14 text-center text-gray-400"><div class="w-14 h-14 rounded-2xl bg-gray-100 mx-auto flex items-center justify-center text-2xl"><i class="fa-solid fa-user-slash"></i></div><p class="font-black mt-4 text-gray-700">Customer tidak ditemukan</p><p class="text-sm mt-1">Coba kata kunci atau filter yang berbeda.</p></div>
+                    <div id="crmLoadingState" class="py-14 text-center text-gray-400"><i class="fa-solid fa-circle-notch fa-spin text-2xl"></i><p class="font-bold mt-3">Memuat database customer...</p></div>
+                    <p id="crmDataError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl p-4 m-5"></p>
+                </div>
             </section>
         </div>
     </div>
@@ -2081,7 +2105,7 @@
             document.getElementById('crmRepeatCustomers').textContent = crmRows.filter(c=>c.orderCount>1).length.toLocaleString('id-ID');
             document.getElementById('crmTotalOrders').textContent = crmRows.reduce((sum,c)=>sum+c.orderCount,0).toLocaleString('id-ID');
             document.getElementById('crmResultCount').textContent = `${filtered.length.toLocaleString('id-ID')} customer ditampilkan`;
-            document.getElementById('crmCustomerRows').innerHTML = filtered.map(c => { const repeat=c.orderCount>1; return `<tr class="hover:bg-gray-50"><td class="p-3"><div class="font-black">${crmEscape(c.name)}</div><div class="text-[11px] text-gray-400">Nama referensi dari invoice</div></td><td class="p-3 font-bold tabular-nums">${crmEscape(c.phone)}</td><td class="p-3 text-center"><span class="inline-flex min-w-12 justify-center rounded-full px-3 py-1 font-black ${repeat?'bg-green-100 text-green-800':'bg-gray-100 text-gray-700'}">${c.orderCount}x</span></td><td class="p-3 text-center"><span class="text-[10px] font-black rounded-md px-2 py-1 ${repeat?'bg-green-50 text-green-700':'bg-blue-50 text-blue-700'}">${repeat?'REPEAT':'BARU'}</span></td><td class="p-3 text-center"><a href="${crmWhatsApp(c)}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 bg-green-500 hover:bg-green-600 text-white font-black text-xs"><i class="fa-brands fa-whatsapp text-lg"></i> Hubungi</a></td></tr>`; }).join('');
+            document.getElementById('crmCustomerRows').innerHTML = filtered.map(c => { const repeat=c.orderCount>1; const initials=(c.name||'C').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase(); return `<tr class="hover:bg-amber-50/40 transition-colors"><td class="px-5 py-4"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-[#fff4d6] text-[#9a6700] flex items-center justify-center font-black text-xs">${crmEscape(initials)}</div><div><div class="font-extrabold text-gray-900">${crmEscape(c.name)}</div><div class="text-[11px] text-gray-400 mt-0.5">Customer Minpres</div></div></div></td><td class="px-5 py-4 font-semibold text-gray-700 tabular-nums">${crmEscape(c.phone)}</td><td class="px-5 py-4 text-center"><span class="inline-flex min-w-10 justify-center rounded-lg px-3 py-1.5 font-black text-sm ${repeat?'bg-emerald-50 text-emerald-700':'bg-gray-100 text-gray-700'}">${c.orderCount}x</span></td><td class="px-5 py-4"><span class="inline-flex items-center gap-1.5 text-xs font-extrabold ${repeat?'text-emerald-700':'text-gray-500'}"><span class="w-1.5 h-1.5 rounded-full ${repeat?'bg-emerald-500':'bg-gray-400'}"></span>${repeat?'Repeat customer':'Customer baru'}</span></td><td class="px-5 py-4 text-right"><a href="${crmWhatsApp(c)}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl px-3.5 bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold text-xs shadow-sm transition"><i class="fa-brands fa-whatsapp text-base"></i> Hubungi</a></td></tr>`; }).join('');
             document.getElementById('crmEmptyState').classList.toggle('hidden', filtered.length !== 0);
             document.getElementById('crmLoadingState').classList.add('hidden');
         }
