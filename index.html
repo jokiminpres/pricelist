@@ -1568,6 +1568,64 @@
                     </div>
                 </div>
 
+                <!-- DATABASE CUSTOMER MINPRES -->
+                <section class="bg-white p-5 sm:p-6 rounded-xl shadow-md border border-gray-200 w-full" id="customerDatabaseSection">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+                        <div>
+                            <h3 class="font-black text-lg flex items-center gap-2">
+                                <i class="fa-solid fa-address-book text-brand-green"></i> Database Customer
+                            </h3>
+                            <p class="text-xs sm:text-sm text-gray-500 font-semibold mt-1">Customer dikelompokkan berdasarkan nomor WhatsApp unik dan dihitung dari seluruh invoice.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <div class="bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 min-w-[105px]">
+                                <p class="text-[10px] font-black uppercase text-gray-500">Total Customer</p>
+                                <p id="customerTotalCount" class="text-xl font-black">0</p>
+                            </div>
+                            <div class="bg-green-50 border border-green-200 rounded-lg px-3 py-2 min-w-[105px]">
+                                <p class="text-[10px] font-black uppercase text-gray-500">Repeat Customer</p>
+                                <p id="customerRepeatCount" class="text-xl font-black text-green-700">0</p>
+                            </div>
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 min-w-[105px]">
+                                <p class="text-[10px] font-black uppercase text-gray-500">Total Order</p>
+                                <p id="customerOrderCount" class="text-xl font-black text-blue-700">0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_190px] gap-3 mt-4">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-400"></i>
+                            <input id="customerSearchInput" type="search" placeholder="Cari nama customer atau nomor WhatsApp..." class="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg font-bold focus:outline-none focus:border-brand-blue">
+                        </div>
+                        <select id="customerSortSelect" class="w-full px-3 py-3 border-2 border-gray-200 rounded-lg font-bold bg-white focus:outline-none focus:border-brand-blue">
+                            <option value="orders-desc">Paling sering order</option>
+                            <option value="name-asc">Nama A–Z</option>
+                            <option value="orders-asc">Order paling sedikit</option>
+                        </select>
+                    </div>
+
+                    <div class="overflow-x-auto mt-4 admin-table-wrapper">
+                        <table class="w-full text-left border-collapse min-w-[620px]">
+                            <thead>
+                                <tr class="bg-gray-100 text-gray-700 text-xs">
+                                    <th class="p-3 font-black">CUSTOMER</th>
+                                    <th class="p-3 font-black">NOMOR WHATSAPP</th>
+                                    <th class="p-3 font-black text-center">JUMLAH ORDER</th>
+                                    <th class="p-3 font-black text-center">STATUS</th>
+                                    <th class="p-3 font-black text-center">HUBUNGI</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customerDatabaseBody" class="divide-y divide-gray-100 text-sm"></tbody>
+                        </table>
+                        <div id="customerDatabaseEmpty" class="hidden py-10 text-center text-gray-400">
+                            <i class="fa-solid fa-users-slash text-3xl mb-2"></i>
+                            <p class="font-bold">Customer belum ditemukan.</p>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-3"><i class="fa-solid fa-circle-info mr-1"></i>Jumlah order dihitung dari invoice dengan nomor WhatsApp yang sama. Tombol WhatsApp hanya membuka chat dengan pesan penawaran yang masih perlu kamu periksa dan kirim sendiri.</p>
+                </section>
+
                 <!-- CHART ANALYTICS KUNJUNGAN -->
                 <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200 w-full">
                     <h3 class="font-black text-lg mb-4 flex items-center gap-2 pb-3 border-b border-gray-100">
@@ -3027,6 +3085,7 @@
                     allOrdersData.push({ id: docSnap.id, ...docSnap.data() });
                 });
                 renderAdminTable();
+                renderCustomerDatabase();
             }, (error) => {
                 console.error('Realtime database listener error:', error);
                 alert('Gagal membaca database Minpres. Periksa koneksi atau izin Firestore: ' + (error?.message || 'Unknown error'));
@@ -3035,6 +3094,86 @@
 
         document.getElementById('searchFilter').addEventListener('input', renderAdminTable);
         document.getElementById('statusFilter').addEventListener('change', renderAdminTable);
+
+        document.getElementById('customerSearchInput')?.addEventListener('input', renderCustomerDatabase);
+        document.getElementById('customerSortSelect')?.addEventListener('change', renderCustomerDatabase);
+
+        function escapeCustomerHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+        }
+
+        function buildCustomerDatabase() {
+            const customers = new Map();
+            allOrdersData.forEach(order => {
+                const phone = normalizePhone(order.wa);
+                if (!phone || phone.length < 10) return;
+                const existing = customers.get(phone) || {
+                    phone,
+                    name: String(order.name || 'Customer Minpres').trim(),
+                    orderCount: 0
+                };
+                existing.orderCount += 1;
+                if (order.name && String(order.name).trim()) existing.name = String(order.name).trim();
+                customers.set(phone, existing);
+            });
+            return Array.from(customers.values());
+        }
+
+        function renderCustomerDatabase() {
+            const body = document.getElementById('customerDatabaseBody');
+            if (!body) return;
+            const empty = document.getElementById('customerDatabaseEmpty');
+            const customers = buildCustomerDatabase();
+            const totalOrders = customers.reduce((sum, customer) => sum + customer.orderCount, 0);
+            const repeatCustomers = customers.filter(customer => customer.orderCount > 1).length;
+
+            document.getElementById('customerTotalCount').textContent = customers.length.toLocaleString('id-ID');
+            document.getElementById('customerRepeatCount').textContent = repeatCustomers.toLocaleString('id-ID');
+            document.getElementById('customerOrderCount').textContent = totalOrders.toLocaleString('id-ID');
+
+            const query = String(document.getElementById('customerSearchInput')?.value || '').trim().toLowerCase();
+            const sort = document.getElementById('customerSortSelect')?.value || 'orders-desc';
+            const filtered = customers.filter(customer =>
+                customer.name.toLowerCase().includes(query) || customer.phone.includes(query)
+            );
+
+            filtered.sort((a, b) => {
+                if (sort === 'name-asc') return a.name.localeCompare(b.name, 'id');
+                if (sort === 'orders-asc') return a.orderCount - b.orderCount || a.name.localeCompare(b.name, 'id');
+                return b.orderCount - a.orderCount || a.name.localeCompare(b.name, 'id');
+            });
+
+            body.innerHTML = filtered.map(customer => {
+                const safeName = escapeCustomerHtml(customer.name);
+                const safePhone = escapeCustomerHtml(customer.phone);
+                const message = `Halo ${customer.name}, kami dari Joki Kilat Minpres. Terima kasih sudah pernah menggunakan layanan kami. Saat ini ada penawaran khusus untuk customer Minpres. Jika berkenan, boleh kami kirimkan detailnya?`;
+                const waUrl = `https://wa.me/${customer.phone}?text=${encodeURIComponent(message)}`;
+                const repeat = customer.orderCount > 1;
+                return `<tr class="hover:bg-gray-50">
+                    <td class="p-3">
+                        <div class="font-black text-gray-900">${safeName}</div>
+                        <div class="text-[10px] text-gray-400 font-semibold">Customer Minpres</div>
+                    </td>
+                    <td class="p-3 font-bold text-gray-700">${safePhone}</td>
+                    <td class="p-3 text-center">
+                        <span class="inline-flex items-center justify-center min-w-9 px-3 py-1 rounded-full ${repeat ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'} font-black">${customer.orderCount}x</span>
+                    </td>
+                    <td class="p-3 text-center">
+                        <span class="text-[10px] font-black px-2 py-1 rounded ${repeat ? 'bg-green-50 text-green-700' : 'bg-blue-50 text-blue-700'}">${repeat ? 'REPEAT' : 'BARU'}</span>
+                    </td>
+                    <td class="p-3 text-center">
+                        <a href="${waUrl}" target="_blank" rel="noopener noreferrer" aria-label="Hubungi ${safeName} melalui WhatsApp"
+                           class="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg bg-[#25D366] text-white font-black hover:bg-[#1ebe5d] transition-colors">
+                            <i class="fa-brands fa-whatsapp text-lg"></i><span class="text-xs">Chat</span>
+                        </a>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            empty.classList.toggle('hidden', filtered.length > 0);
+        }
 
         function renderAdminTable() {
             const tbody = document.getElementById('adminTableBody');
