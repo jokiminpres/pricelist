@@ -1521,8 +1521,8 @@
                 <p class="text-gray-500 mb-8 font-semibold text-sm">Gunakan Email & Password untuk masuk.</p>
                 
                 <form id="loginForm" class="space-y-4">
-                    <input type="email" id="adminEmail" placeholder="Email Admin" class="w-full px-4 py-3 border-2 border-gray-300 font-bold rounded-lg focus:outline-none focus:border-black text-center transition-colors duration-300" required>
-                    <input type="password" id="adminPass" placeholder="Password" class="w-full px-4 py-3 border-2 border-gray-300 font-bold rounded-lg focus:outline-none focus:border-black text-center transition-colors duration-300" required>
+                    <input type="email" id="adminEmail" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Email Admin" class="w-full px-4 py-3 border-2 border-gray-300 font-bold rounded-lg focus:outline-none focus:border-black text-center transition-colors duration-300" required>
+                    <input type="password" id="adminPass" name="password" autocomplete="current-password" placeholder="Password" class="w-full px-4 py-3 border-2 border-gray-300 font-bold rounded-lg focus:outline-none focus:border-black text-center transition-colors duration-300" required>
                     
                     <div id="adminLoginError" class="hidden bg-red-100 text-red-600 border border-red-300 font-bold py-2 px-4 rounded text-sm animate-pulse">Email/Password Salah!</div>
                     
@@ -2041,7 +2041,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, updateDoc, getDoc, getDocs, collection, onSnapshot, deleteDoc, increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, enableIndexedDbPersistence, doc, setDoc, updateDoc, getDoc, getDocs, collection, onSnapshot, deleteDoc, increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCy5s2FMCYNed3kTDk6bt49fcTq05DgCp8",
@@ -2056,10 +2056,16 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
+        // Cache Firestore locally so repeat visits and cached snapshots can render sooner.
+        // If the browser blocks persistence or another tab owns the cache, the app falls back to network.
+        enableIndexedDbPersistence(db).catch(error => {
+            if (error?.code !== 'failed-precondition' && error?.code !== 'unimplemented') {
+                console.warn('Firestore local cache unavailable:', error?.code || error);
+            }
+        });
 
         // CRM CUSTOMER: data dikelompokkan berdasarkan nomor WhatsApp, bukan nama invoice.
         let crmRows = [];
-        let crmUnsubscribe = null;
         let crmSubscribed = false;
         const crmPanel = document.getElementById('adminCustomerPanel');
         const adminMainPanel = document.getElementById('adminMainContent');
@@ -2110,12 +2116,18 @@
             document.getElementById('crmLoadingState').classList.add('hidden');
         }
         function crmSubscribe() {
-            if (crmSubscribed) return; crmSubscribed = true;
+            if (crmSubscribed) {
+                if (allOrdersLoaded) { crmRows = crmBuildCustomers(allOrdersData); crmRender(); }
+                return;
+            }
+            crmSubscribed = true;
             document.getElementById('crmLoadingState').classList.remove('hidden');
-            crmUnsubscribe = onSnapshot(collection(db,'orders'), snap => { crmRows=crmBuildCustomers(snap.docs.map(d=>d.data())); crmRender(); }, error => {
-                console.error('CRM customer error:',error); document.getElementById('crmLoadingState').classList.add('hidden');
-                const box=document.getElementById('crmDataError'); box.textContent='Gagal membaca data customer. Periksa izin Firestore: '+error.message; box.classList.remove('hidden');
-            });
+            document.getElementById('crmDataError').classList.add('hidden');
+            if (allOrdersLoaded) {
+                crmRows = crmBuildCustomers(allOrdersData);
+                crmRender();
+            }
+            // CRM reuses the already-running admin orders listener; no second full collection read.
         }
         function crmShowPanel(show) {
             if (show) { adminMainPanel.classList.add('hidden'); crmPanel.classList.remove('hidden'); crmPanel.classList.add('flex'); crmSubscribe(); }
@@ -2935,14 +2947,37 @@
         document.getElementById('btnOpenAdmin').addEventListener('click', () => { window.location.hash='admin'; location.reload(); });
         document.getElementById('btnCloseAdmin').addEventListener('click', () => { window.location.hash=''; location.reload(); });
 
-        document.getElementById('loginForm').addEventListener('submit', (e) => {
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = e.target.querySelector('button');
+            const btn = e.currentTarget.querySelector('button[type="submit"]');
             const errorMsg = document.getElementById('adminLoginError');
-            btn.innerText = "MEMPROSES..."; errorMsg.classList.add('hidden');
-            signInWithEmailAndPassword(auth, document.getElementById('adminEmail').value, document.getElementById('adminPass').value)
-                .then(() => { btn.innerText = "MASUK DASHBOARD"; })
-                .catch(() => { btn.innerText = "MASUK DASHBOARD"; errorMsg.classList.remove('hidden'); });
+            const email = document.getElementById('adminEmail').value.trim().toLowerCase();
+            // Do not trim the password: spaces may be part of the real password.
+            const password = document.getElementById('adminPass').value;
+            errorMsg.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerText = 'MEMPROSES...';
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (error) {
+                console.error('Admin login failed:', error?.code || error, error?.message || '');
+                const messages = {
+                    'auth/invalid-email': 'Format email tidak valid. Periksa kembali alamat email admin.',
+                    'auth/invalid-credential': 'Email atau password tidak cocok. Periksa email, huruf besar-kecil password, dan pastikan tidak ada spasi yang ikut tersalin.',
+                    'auth/wrong-password': 'Password tidak cocok. Periksa kembali password yang dimasukkan.',
+                    'auth/user-not-found': 'Akun admin dengan email tersebut tidak ditemukan.',
+                    'auth/user-disabled': 'Akun admin ini sedang dinonaktifkan.',
+                    'auth/too-many-requests': 'Terlalu banyak percobaan login. Tunggu beberapa saat sebelum mencoba lagi.',
+                    'auth/network-request-failed': 'Koneksi ke Firebase gagal. Periksa internet lalu coba kembali.',
+                    'auth/operation-not-allowed': 'Login email/password belum diaktifkan di Firebase Authentication.',
+                    'auth/api-key-not-valid': 'Konfigurasi Firebase API key tidak valid. Periksa konfigurasi project.'
+                };
+                errorMsg.textContent = messages[error?.code] || `Login gagal (${error?.code || 'unknown'}). Periksa koneksi dan konfigurasi Firebase Authentication.`;
+                errorMsg.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'MASUK DASHBOARD';
+            }
         });
         document.getElementById('btnLogout').addEventListener('click', () => signOut(auth));
 
@@ -3155,13 +3190,20 @@
             finally { btnSave.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan Data Real-Time'; }
         });
 
+        let ordersRealtimeUnsubscribe = null;
+        let allOrdersLoaded = false;
         function fetchDataRealtime() {
-            onSnapshot(collection(db, "orders"), (querySnapshot) => {
-                allOrdersData = [];
-                querySnapshot.forEach((docSnap) => {
-                    allOrdersData.push({ id: docSnap.id, ...docSnap.data() });
-                });
+            // Auth state can fire more than once; keep one realtime listener only.
+            if (ordersRealtimeUnsubscribe) return;
+            ordersRealtimeUnsubscribe = onSnapshot(collection(db, "orders"), (querySnapshot) => {
+                allOrdersData = querySnapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+                allOrdersLoaded = true;
                 renderAdminTable();
+                // Customer management derives from this same snapshot instead of querying orders again.
+                if (crmSubscribed) {
+                    crmRows = crmBuildCustomers(allOrdersData);
+                    crmRender();
+                }
             }, (error) => {
                 console.error('Realtime database listener error:', error);
                 alert('Gagal membaca database Minpres. Periksa koneksi atau izin Firestore: ' + (error?.message || 'Unknown error'));
