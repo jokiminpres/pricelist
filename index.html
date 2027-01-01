@@ -322,6 +322,53 @@
   #timelineContainer { margin-bottom: 24px !important; }
   #clientDownloadFiles .client-file-download { min-height: 44px; }
 }
+
+/* Responsive navbar: prevent horizontal overflow on phones */
+@media (max-width: 520px) {
+  nav > div {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    padding: 12px 14px !important;
+  }
+  nav > div > div:first-child {
+    align-self: flex-start;
+    max-width: 100%;
+    font-size: 1.5rem !important;
+    line-height: 1.15;
+  }
+  nav > div > div:last-child {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 8px !important;
+    width: 100%;
+    min-width: 0;
+  }
+  nav > div > div:last-child > a,
+  nav > div > div:last-child > button {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 7px !important;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px !important;
+    line-height: 1.2;
+  }
+  nav > div > div:last-child > a i,
+  nav > div > div:last-child > button i {
+    flex: 0 0 auto;
+  }
+}
 </style>
 
 </head>
